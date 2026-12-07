@@ -61,7 +61,7 @@
       z-index: 1;
     }
 
-    /* 韓系奶油暖色調地圖濾鏡微調 (維持 OpenStreetMap 官方圖磚並增添柔和質感) */
+    /* 韓系奶油暖色調地圖濾鏡微調 */
     .leaflet-tile-pane {
       filter: sepia(0.12) saturate(0.92) brightness(1.02);
     }
@@ -226,7 +226,7 @@
   </footer>
 
   <!-- Toast 提示訊息 -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-coffee-700/95 text-cream-50 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-coffee-700/95 text-cream-50 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg text-center max-w-xs">
     提示訊息
   </div>
 
@@ -335,7 +335,7 @@
         zoomControl: false
       }).setView([currentLat, currentLng], 16);
 
-      // 嚴格使用 OpenStreetMap 官方圖磚
+      // 使用免 API Key 的 OpenStreetMap 官方圖磚
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -370,7 +370,7 @@
       roomCode = roomInput;
       localStorage.setItem("snapmap_nickname", userName);
 
-      // 登入後更新網址參數但不重新整理頁面
+      // 更新網址參數但不重新整理頁面
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.set("room", roomCode);
       window.history.pushState({}, "", newUrl);
@@ -519,7 +519,7 @@
       selfieBase64 = "";
     }
 
-    // 新增打卡（POST）
+    // 新增打卡（POST）— 採用 text/plain 避免 GAS CORS 預檢失敗
     async function submitCheckin() {
       if (!selfieBase64) return;
 
@@ -527,33 +527,48 @@
       const caption = document.getElementById("captionInput").value.trim() || "在這裡打卡！";
 
       publishBtn.disabled = true;
-      publishBtn.textContent = "上傳中...";
+      publishBtn.textContent = "上傳照片中...";
+
+      const payload = JSON.stringify({
+        action: "checkin",
+        room: roomCode,
+        userName: userName,
+        lat: currentLat,
+        lng: currentLng,
+        caption: caption,
+        photoBase64: selfieBase64
+      });
 
       try {
         const response = await fetch(GAS_API_URL, {
           method: "POST",
-          body: JSON.stringify({
-            action: "checkin",
-            room: roomCode,
-            userName: userName,
-            lat: currentLat,
-            lng: currentLng,
-            caption: caption,
-            photoBase64: selfieBase64
-          })
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          redirect: "follow",
+          body: payload
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        let result = {};
+        try {
+          result = JSON.parse(text);
+        } catch (parseErr) {
+          // 若 GAS 回傳 HTML 錯誤頁面（例如權限未開或找不到工作表）
+          console.error("GAS 回傳非 JSON 格式:", text);
+          throw new Error("GAS 權限或設定異常，請確認部署權限為「所有人」");
+        }
+
         if (result && result.success) {
-          showToast("打卡成功！已發佈到地圖 🎉");
+          showToast("打卡成功！照片已上傳到地圖 🎉");
           closePreviewModal();
           await fetchPins();
         } else {
-          throw new Error(result.error || "上傳失敗");
+          throw new Error(result.error || "後端處理失敗");
         }
       } catch (err) {
         console.error("打卡發佈錯誤:", err);
-        showToast("發佈失敗，請檢查網路或 GAS API 設定");
+        showToast("發佈失敗：" + err.message);
       } finally {
         publishBtn.disabled = false;
         publishBtn.textContent = "發佈到地圖 🚀";
@@ -565,8 +580,11 @@
       if (!roomCode) return;
 
       try {
-        const url = `${GAS_API_URL}?room=${encodeURIComponent(roomCode)}`;
-        const response = await fetch(url);
+        const url = `${GAS_API_URL}?room=${encodeURIComponent(roomCode)}&_t=${Date.now()}`;
+        const response = await fetch(url, {
+          method: "GET",
+          redirect: "follow"
+        });
         const data = await response.json();
 
         if (data && data.success && Array.isArray(data.pins)) {
@@ -575,6 +593,18 @@
       } catch (err) {
         console.error("同步打卡資料失敗:", err);
       }
+    }
+
+    // 轉換並修補 Google Drive 圖片網址以確保穩定顯示
+    function resolvePhotoUrl(url) {
+      if (!url) return "";
+      const str = String(url);
+      // 若為舊版 drive.google.com/thumbnail?id=XXX 格式，轉換為更穩定的 lh3 直連格式
+      const idMatch = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (str.includes("drive.google.com") && idMatch && idMatch[1]) {
+        return `https://lh3.googleusercontent.com/d/${idMatch[1]}=w800`;
+      }
+      return str;
     }
 
     // 計算兩點間距離（單位：公尺）
@@ -632,6 +662,7 @@
       groups.forEach((group) => {
         const coverPin = group.items[0];
         const count = group.items.length;
+        const safePhotoUrl = escapeHtml(resolvePhotoUrl(coverPin.photoUrl));
 
         const badgeHtml = count > 1
           ? `<div class="selfie-pin-badge">${count}</div>`
@@ -639,7 +670,7 @@
 
         const pinHtml = `
           <div class="selfie-pin-wrapper">
-            <img src="${escapeHtml(coverPin.photoUrl)}" class="selfie-pin-avatar" alt="selfie" />
+            <img src="${safePhotoUrl}" referrerpolicy="no-referrer" class="selfie-pin-avatar" alt="selfie" />
             <div class="selfie-pin-pointer"></div>
             ${badgeHtml}
           </div>
@@ -663,7 +694,7 @@
       });
     }
 
-    // 同地點輪播 Popup 氣泡視窗（使用 document.createElement + L.DomEvent.disableClickPropagation + popup.setContent）
+    // 同地點輪播 Popup 氣泡視窗
     function openCarouselPopup(marker, items) {
       if (activeCarouselTimer) {
         clearInterval(activeCarouselTimer);
@@ -695,9 +726,16 @@
         imgWrapper.className = "relative w-full h-56 bg-cream-200 overflow-hidden";
 
         const img = document.createElement("img");
-        img.src = item.photoUrl || "";
+        img.src = resolvePhotoUrl(item.photoUrl);
+        img.referrerPolicy = "no-referrer";
         img.alt = item.userName || "自拍照片";
         img.className = "w-full h-full object-cover";
+        // 若 lh3 網址載入失敗，自動退回原本的 Drive 縮圖網址
+        img.onerror = function () {
+          if (item.photoUrl && this.src !== item.photoUrl) {
+            this.src = item.photoUrl;
+          }
+        };
         imgWrapper.appendChild(img);
 
         // 多張照片時顯示頁碼與手動切換按鈕
@@ -739,7 +777,7 @@
 
         container.appendChild(imgWrapper);
 
-        // 文字資訊區域（暱稱、時間、留言）
+        // 文字資訊區域
         const infoDiv = document.createElement("div");
         infoDiv.className = "p-3.5 space-y-1.5";
 
@@ -784,7 +822,7 @@
       resetAutoPlay();
     }
 
-    // 格式化時間（相容 GAS 回傳的 'MM/dd HH:mm' 字串或 ISO 時間格式）
+    // 格式化時間
     function formatTimestamp(ts) {
       if (!ts) return "";
       const str = String(ts);
@@ -823,7 +861,7 @@
       toastTimeout = setTimeout(() => {
         toast.classList.remove("opacity-100");
         toast.classList.add("opacity-0");
-      }, 2500);
+      }, 3000);
     }
   </script>
 </body>

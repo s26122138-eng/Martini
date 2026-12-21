@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台灣 4 星以上精品咖啡廳地圖指南 | Taiwan 4★+ Cafes</title>
+  <title>台灣 3.5 星以上精品咖啡廳地圖指南 | Taiwan 3.5★+ Cafes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -41,7 +41,7 @@
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
-          <span>☕</span> 全台灣 4.0★ 以上咖啡廳探索與打卡筆記
+          <span>☕</span> 全台灣 3.5★ 以上咖啡廳探索與打卡筆記
         </h1>
         <p class="text-xs text-[#d6c5b3] mt-1">
           紀錄你去過的咖啡廳、個人星等評論與必吃必喝筆記（資料自動儲存在瀏覽器中）
@@ -99,8 +99,8 @@
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">最低星等：<span id="ratingVal" class="text-[#d97706]">4.0</span> ★</label>
-        <input id="ratingFilter" type="range" min="4.0" max="4.9" step="0.1" value="4.0"
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">最低星等：<span id="ratingVal" class="text-[#d97706]">3.5</span> ★</label>
+        <input id="ratingFilter" type="range" min="3.5" max="4.9" step="0.1" value="3.5"
           class="w-full accent-[#6f4e37] mt-2 cursor-pointer" />
       </div>
 
@@ -149,13 +149,11 @@
 
       <input type="hidden" id="noteCafeId" />
 
-      <!-- 打卡狀態 -->
       <label class="flex items-center gap-2 cursor-pointer bg-[#faf7f2] p-3 rounded-lg border border-[#eadfd3]">
         <input id="noteVisitedCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
         <span class="text-sm font-bold text-[#2c221e]">標記為「我去過這間店了！」</span>
       </label>
 
-      <!-- 個人星等 -->
       <div>
         <label class="block text-xs font-bold text-[#6f4e37] mb-1">我的個人評分</label>
         <select id="noteMyRating" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white">
@@ -168,14 +166,12 @@
         </select>
       </div>
 
-      <!-- 推薦必吃必喝 -->
       <div>
         <label class="block text-xs font-bold text-[#6f4e37] mb-1">🍰 什麼好喝 / 好吃？（推薦品項）</label>
         <input id="noteMustTry" type="text" placeholder="例如：西西里咖啡、大人味布丁、肉桂捲..."
           class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
       </div>
 
-      <!-- 個人短評 -->
       <div>
         <label class="block text-xs font-bold text-[#6f4e37] mb-1">📝 我的評論與環境筆記</label>
         <textarea id="noteReview" rows="3" placeholder="紀錄環境、插座、光線或下次想點什麼..."
@@ -199,7 +195,7 @@
         <button onclick="closeApiModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
       </div>
       <p class="text-xs text-gray-600 leading-relaxed">
-        輸入你的 Google Cloud API Key（需啟用 <b>Places API (New)</b>），即可直接透過瀏覽器向 Google 抓取指定縣市最新 4.0 星以上的咖啡廳資料。
+        輸入你的 Google Cloud API Key（需啟用 <b>Places API (New)</b>），即可直接透過瀏覽器向 Google 抓取指定縣市最新 3.5 星以上的咖啡廳資料。
       </p>
       <div>
         <label class="block text-xs font-bold mb-1">Google API Key</label>
@@ -233,11 +229,11 @@
 
   <!-- 頁尾 -->
   <footer class="text-center text-xs text-[#8c7365] py-6 border-t border-[#eadfd3] mt-10">
-    Open Source on GitHub & CodePen · Taiwan 4★+ Cafe Directory & Journal
+    Open Source on GitHub & CodePen · Taiwan 3.5★+ Cafe Directory & Journal
   </footer>
 
   <script>
-    // 1. 內建全台灣代表性 4.0 星以上咖啡廳初始資料集
+    // 1. 內建全台灣代表性 3.5 星以上咖啡廳初始資料集
     let cafesData = [
       { id: "tw-01", city: "台北市", name: "Simple Kaffa 興波咖啡 旗艦店", rating: 4.5, reviews: 4820, address: "台北市中正區忠孝東路二段27號", tags: "世界冠軍咖啡、皺皺蜂蜜蛋糕、手沖", lat: 25.0443, lng: 121.5284 },
       { id: "tw-02", city: "台北市", name: "Fika Fika Cafe", rating: 4.4, reviews: 3150, address: "台北市中山區伊通街33號", tags: "北歐烘焙、陽光天井、精品拿鐵", lat: 25.0504, lng: 121.5348 },
@@ -269,7 +265,6 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userNotes));
     }
 
-    // 快速切換「去過了」狀態
     function toggleVisited(cafeId) {
       if (!userNotes[cafeId]) {
         userNotes[cafeId] = { visited: true, myRating: "", mustTry: "", review: "" };
@@ -280,7 +275,6 @@
       render();
     }
 
-    // 開啟個人筆記彈窗
     function openNoteModal(cafeId) {
       const cafe = cafesData.find(c => c.id === cafeId);
       if (!cafe) return;
@@ -311,7 +305,6 @@
       const mustTry = document.getElementById("noteMustTry").value.trim();
       const review = document.getElementById("noteReview").value.trim();
 
-      // 只要有填寫評論或必吃品項，自動幫使用者勾選已造訪
       const autoVisited = visited || mustTry !== "" || review !== "" || myRating !== "";
 
       userNotes[cafeId] = {
@@ -398,7 +391,6 @@
       document.getElementById('resultCount').textContent = list.length;
       document.getElementById('visitedCount').textContent = totalVisited;
 
-      // 更新地圖標記
       markersLayer.clearLayers();
       list.forEach(cafe => {
         if (cafe.lat && cafe.lng) {
@@ -417,7 +409,6 @@
         }
       });
 
-      // 更新卡片
       if (list.length === 0) {
         grid.innerHTML = "";
         emptyState.classList.remove('hidden');
@@ -453,7 +444,6 @@
               <p class="text-xs text-[#6e5a4f] mt-1">📍 ${cafe.address}</p>
               ${cafe.tags ? `<p class="text-xs text-[#8c7365] mt-2 bg-[#faf7f2] px-2.5 py-1.5 rounded-md">🏷️ ${cafe.tags}</p>` : ''}
 
-              <!-- 個人評論與推薦筆記區塊 -->
               ${(note.myRating || note.mustTry || note.review) ? `
                 <div class="mt-3 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
                   ${note.myRating ? `<div class="font-bold text-emerald-800">我的評分：${'⭐'.repeat(Number(note.myRating))}</div>` : ''}
@@ -482,7 +472,7 @@
       }).join('');
     }
 
-    // 5. 匯出 CSV（含個人造訪狀態、評分、必吃必喝與評論）
+    // 5. 匯出 CSV
     function exportCSV() {
       const list = getFilteredCafes();
       if (!list.length) return alert("目前沒有可匯出的資料");
@@ -508,7 +498,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `taiwan_cafes_notes_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `taiwan_cafes_3.5plus_notes_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -533,7 +523,7 @@
         return;
       }
 
-      statusEl.textContent = `⏳ 正在抓取「${targetCity}」4.0 星以上咖啡廳...`;
+      statusEl.textContent = `⏳ 正在抓取「${targetCity}」3.5 星以上咖啡廳...`;
 
       try {
         const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
@@ -546,7 +536,7 @@
           body: JSON.stringify({
             textQuery: `${targetCity} 咖啡廳`,
             includedType: "cafe",
-            minRating: 4.0,
+            minRating: 3.5,
             languageCode: "zh-TW",
             pageSize: 20
           })
@@ -567,7 +557,7 @@
               id: p.id,
               city: targetCity,
               name: p.displayName?.text || "未命名咖啡廳",
-              rating: p.rating || 4.0,
+              rating: p.rating || 3.5,
               reviews: p.userRatingCount || 0,
               address: p.formattedAddress || "",
               tags: "Google Places API 即時載入",
@@ -578,7 +568,7 @@
           }
         });
 
-        statusEl.textContent = `✅ 成功載入 ${addedCount} 間「${targetCity}」4星以上咖啡廳！`;
+        statusEl.textContent = `✅ 成功載入 ${addedCount} 間「${targetCity}」3.5星以上咖啡廳！`;
         document.getElementById('cityFilter').value = targetCity;
         render();
         setTimeout(closeApiModal, 1200);

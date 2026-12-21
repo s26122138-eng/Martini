@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台灣 4 星以上精品咖啡廳地圖指南 | Taiwan 4★+ Cafes</title>
-  <!-- Tailwind CSS CDN (適合 CodePen & GitHub Pages 快速部署) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet 地圖套件 CDN -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -23,7 +21,6 @@
       z-index: 10;
       background-color: #e8e2d9;
     }
-    /* 防止 Tailwind CSS 預設樣式干擾 Leaflet 地圖圖磚顯示 */
     .leaflet-container img.leaflet-tile {
       max-width: none !important;
       max-height: none !important;
@@ -44,18 +41,18 @@
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
-          <span>☕</span> 全台灣 4.0★ 以上咖啡廳探索指南
+          <span>☕</span> 全台灣 4.0★ 以上咖啡廳探索與打卡筆記
         </h1>
         <p class="text-xs text-[#d6c5b3] mt-1">
-          支援即時地圖定位、縣市篩選、評分排序與 CSV 匯出（相容 Google Places API 資料格式）
+          紀錄你去過的咖啡廳、個人星等評論與必吃必喝筆記（資料自動儲存在瀏覽器中）
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="openApiModal()" class="bg-[#6f4e37] hover:bg-[#855e42] text-white text-sm px-3.5 py-2 rounded-lg transition">
-          🔑 串接 Google API 即時抓全台灣
+          🔑 串接 Google API
         </button>
         <button onclick="exportCSV()" class="bg-[#d97706] hover:bg-[#b45309] text-white text-sm px-3.5 py-2 rounded-lg transition">
-          📥 匯出 CSV
+          📥 匯出 CSV（含個人筆記）
         </button>
       </div>
     </div>
@@ -65,10 +62,10 @@
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
     <!-- 篩選控制列 -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">關鍵字搜尋（店名 / 特色 / 地址）</label>
-        <input id="searchInput" type="text" placeholder="例如：手沖、肉桂捲、大安區..."
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">關鍵字搜尋（店名 / 筆記）</label>
+        <input id="searchInput" type="text" placeholder="例如：手沖、布丁、大安區..."
           class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
       </div>
 
@@ -93,7 +90,16 @@
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">最低星等門檻：<span id="ratingVal" class="text-[#d97706]">4.0</span> ★</label>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">造訪狀態</label>
+        <select id="visitedFilter" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6f4e37]">
+          <option value="ALL">全部咖啡廳</option>
+          <option value="VISITED">✅ 我去過的店</option>
+          <option value="NOT_VISITED">📌 還沒去過（口袋名單）</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">最低星等：<span id="ratingVal" class="text-[#d97706]">4.0</span> ★</label>
         <input id="ratingFilter" type="range" min="4.0" max="4.9" step="0.1" value="4.0"
           class="w-full accent-[#6f4e37] mt-2 cursor-pointer" />
       </div>
@@ -110,9 +116,9 @@
 
     <!-- 統計與地圖區塊 -->
     <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3]">
-      <div class="flex justify-between items-center mb-3">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
         <h2 class="font-bold text-base text-[#3c2415]">
-          📍 咖啡廳分佈地圖（目前符合條件：<span id="resultCount" class="text-[#d97706]">0</span> 間）
+          📍 咖啡廳分佈地圖（符合條件：<span id="resultCount" class="text-[#d97706]">0</span> 間 ｜ 已造訪：<span id="visitedCount" class="text-emerald-700">0</span> 間）
         </h2>
         <button onclick="resetMapView()" class="text-xs text-[#6f4e37] underline hover:text-[#3c2415]">
           重設全台灣視角
@@ -125,10 +131,65 @@
     <section>
       <div id="cafeGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       <div id="emptyState" class="hidden text-center py-12 text-[#8c7365]">
-        找不到符合條件的 4 星以上咖啡廳，請嘗試放寬篩選條件。
+        找不到符合條件的咖啡廳，請嘗試放寬篩選條件。
       </div>
     </section>
   </main>
+
+  <!-- 個人筆記與評論彈窗 -->
+  <div id="noteModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b border-[#eadfd3] pb-2">
+        <div>
+          <h3 class="font-bold text-lg text-[#3c2415]">✍️ 造訪紀錄與美食筆記</h3>
+          <p id="noteModalCafeName" class="text-xs text-[#6f4e37] font-medium mt-0.5"></p>
+        </div>
+        <button onclick="closeNoteModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="noteCafeId" />
+
+      <!-- 打卡狀態 -->
+      <label class="flex items-center gap-2 cursor-pointer bg-[#faf7f2] p-3 rounded-lg border border-[#eadfd3]">
+        <input id="noteVisitedCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
+        <span class="text-sm font-bold text-[#2c221e]">標記為「我去過這間店了！」</span>
+      </label>
+
+      <!-- 個人星等 -->
+      <div>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">我的個人評分</label>
+        <select id="noteMyRating" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">尚未評分</option>
+          <option value="5">⭐⭐⭐⭐⭐ (5星 - 必回訪！)</option>
+          <option value="4">⭐⭐⭐⭐ (4星 - 很不錯)</option>
+          <option value="3">⭐⭐⭐ (3星 - 普通/順路再喝)</option>
+          <option value="2">⭐⭐ (2星 - 不太合口味)</option>
+          <option value="1">⭐ (1星 - 踩雷)</option>
+        </select>
+      </div>
+
+      <!-- 推薦必吃必喝 -->
+      <div>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">🍰 什麼好喝 / 好吃？（推薦品項）</label>
+        <input id="noteMustTry" type="text" placeholder="例如：西西里咖啡、大人味布丁、肉桂捲..."
+          class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
+      </div>
+
+      <!-- 個人短評 -->
+      <div>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">📝 我的評論與環境筆記</label>
+        <textarea id="noteReview" rows="3" placeholder="紀錄環境、插座、光線或下次想點什麼..."
+          class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeNoteModal()" class="px-4 py-2 text-sm rounded-lg border border-[#d6c5b3] hover:bg-gray-50">取消</button>
+        <button onclick="saveUserNote()" class="px-4 py-2 text-sm rounded-lg bg-[#3c2415] text-white hover:bg-[#593620] font-medium">
+          💾 儲存筆記
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Google Places API (New) 即時抓取彈窗 -->
   <div id="apiModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
@@ -138,7 +199,7 @@
         <button onclick="closeApiModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
       </div>
       <p class="text-xs text-gray-600 leading-relaxed">
-        輸入你的 Google Cloud API Key（需啟用 <b>Places API (New)</b>），即可直接透過瀏覽器向 Google 抓取指定縣市最新 4.0 星以上的咖啡廳資料（金鑰僅留存於你的瀏覽器記憶體中，不會上傳）。
+        輸入你的 Google Cloud API Key（需啟用 <b>Places API (New)</b>），即可直接透過瀏覽器向 Google 抓取指定縣市最新 4.0 星以上的咖啡廳資料。
       </p>
       <div>
         <label class="block text-xs font-bold mb-1">Google API Key</label>
@@ -172,11 +233,11 @@
 
   <!-- 頁尾 -->
   <footer class="text-center text-xs text-[#8c7365] py-6 border-t border-[#eadfd3] mt-10">
-    Open Source on GitHub & CodePen · Taiwan 4★+ Cafe Directory
+    Open Source on GitHub & CodePen · Taiwan 4★+ Cafe Directory & Journal
   </footer>
 
   <script>
-    // 1. 內建全台灣代表性 4.0 星以上咖啡廳初始資料集（確保 CodePen & GitHub Pages 開啟即用）
+    // 1. 內建全台灣代表性 4.0 星以上咖啡廳初始資料集
     let cafesData = [
       { id: "tw-01", city: "台北市", name: "Simple Kaffa 興波咖啡 旗艦店", rating: 4.5, reviews: 4820, address: "台北市中正區忠孝東路二段27號", tags: "世界冠軍咖啡、皺皺蜂蜜蛋糕、手沖", lat: 25.0443, lng: 121.5284 },
       { id: "tw-02", city: "台北市", name: "Fika Fika Cafe", rating: 4.4, reviews: 3150, address: "台北市中山區伊通街33號", tags: "北歐烘焙、陽光天井、精品拿鐵", lat: 25.0504, lng: 121.5348 },
@@ -200,7 +261,71 @@
       { id: "tw-20", city: "台東縣", name: "薄荷巴黎 Coffee House", rating: 4.6, reviews: 980, address: "台東縣台東市傳廣路234巷11號", tags: "法式鄉村老屋、手工甜點、庭院", lat: 22.7615, lng: 121.1438 }
     ];
 
-    // 2. 初始化 Leaflet 地圖（改用 OpenStreetMap 官方穩定底圖）
+    // 2. 讀取與儲存使用者的「打卡、評論與筆記」 (localStorage)
+    const STORAGE_KEY = "taiwan_cafes_user_notes_v1";
+    let userNotes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+    function persistNotes() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userNotes));
+    }
+
+    // 快速切換「去過了」狀態
+    function toggleVisited(cafeId) {
+      if (!userNotes[cafeId]) {
+        userNotes[cafeId] = { visited: true, myRating: "", mustTry: "", review: "" };
+      } else {
+        userNotes[cafeId].visited = !userNotes[cafeId].visited;
+      }
+      persistNotes();
+      render();
+    }
+
+    // 開啟個人筆記彈窗
+    function openNoteModal(cafeId) {
+      const cafe = cafesData.find(c => c.id === cafeId);
+      if (!cafe) return;
+      const note = userNotes[cafeId] || { visited: false, myRating: "", mustTry: "", review: "" };
+
+      document.getElementById("noteCafeId").value = cafeId;
+      document.getElementById("noteModalCafeName").textContent = `${cafe.city} · ${cafe.name}`;
+      document.getElementById("noteVisitedCheckbox").checked = !!note.visited;
+      document.getElementById("noteMyRating").value = note.myRating || "";
+      document.getElementById("noteMustTry").value = note.mustTry || "";
+      document.getElementById("noteReview").value = note.review || "";
+
+      const modal = document.getElementById("noteModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeNoteModal() {
+      const modal = document.getElementById("noteModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveUserNote() {
+      const cafeId = document.getElementById("noteCafeId").value;
+      const visited = document.getElementById("noteVisitedCheckbox").checked;
+      const myRating = document.getElementById("noteMyRating").value;
+      const mustTry = document.getElementById("noteMustTry").value.trim();
+      const review = document.getElementById("noteReview").value.trim();
+
+      // 只要有填寫評論或必吃品項，自動幫使用者勾選已造訪
+      const autoVisited = visited || mustTry !== "" || review !== "" || myRating !== "";
+
+      userNotes[cafeId] = {
+        visited: autoVisited,
+        myRating,
+        mustTry,
+        review
+      };
+      persistNotes();
+      closeNoteModal();
+      render();
+    }
+
+    // 3. 初始化 Leaflet 地圖
     const map = L.map('map').setView([23.7, 120.95], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -208,7 +333,6 @@
     }).addTo(map);
     let markersLayer = L.layerGroup().addTo(map);
 
-    // 確保頁面與 Tailwind 載入完成後重新計算地圖尺寸
     window.addEventListener('load', () => {
       setTimeout(() => {
         map.invalidateSize();
@@ -224,23 +348,35 @@
       document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // 3. 篩選與渲染邏輯
+    // 4. 篩選與渲染邏輯
     const cityOrder = ["台北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣"];
 
     function getFilteredCafes() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const city = document.getElementById('cityFilter').value;
+      const visitedFilter = document.getElementById('visitedFilter').value;
       const minRating = parseFloat(document.getElementById('ratingFilter').value);
       const sortBy = document.getElementById('sortFilter').value;
 
       let filtered = cafesData.filter(c => {
+        const note = userNotes[c.id] || {};
+        const isVisited = !!note.visited;
+
         const matchCity = city === "ALL" || c.city === city;
         const matchRating = c.rating >= minRating;
+        const matchVisited =
+          visitedFilter === "ALL" ||
+          (visitedFilter === "VISITED" && isVisited) ||
+          (visitedFilter === "NOT_VISITED" && !isVisited);
+
         const matchKeyword = !keyword ||
           c.name.toLowerCase().includes(keyword) ||
           c.address.toLowerCase().includes(keyword) ||
-          (c.tags && c.tags.toLowerCase().includes(keyword));
-        return matchCity && matchRating && matchKeyword;
+          (c.tags && c.tags.toLowerCase().includes(keyword)) ||
+          (note.mustTry && note.mustTry.toLowerCase().includes(keyword)) ||
+          (note.review && note.review.toLowerCase().includes(keyword));
+
+        return matchCity && matchRating && matchVisited && matchKeyword;
       });
 
       filtered.sort((a, b) => {
@@ -257,17 +393,22 @@
       const list = getFilteredCafes();
       const grid = document.getElementById('cafeGrid');
       const emptyState = document.getElementById('emptyState');
+
+      const totalVisited = cafesData.filter(c => userNotes[c.id]?.visited).length;
       document.getElementById('resultCount').textContent = list.length;
+      document.getElementById('visitedCount').textContent = totalVisited;
 
       // 更新地圖標記
       markersLayer.clearLayers();
       list.forEach(cafe => {
         if (cafe.lat && cafe.lng) {
+          const note = userNotes[cafe.id] || {};
           const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
           const marker = L.marker([cafe.lat, cafe.lng]).bindPopup(`
             <div class="text-sm">
-              <strong class="text-[#3c2415]">${cafe.name}</strong><br/>
+              <strong class="text-[#3c2415]">${note.visited ? '✅ ' : ''}${cafe.name}</strong><br/>
               <span class="text-[#d97706] font-bold">★ ${cafe.rating}</span> (${cafe.reviews} 則評論)<br/>
+              ${note.mustTry ? `<span class="text-xs text-emerald-700 font-bold">推薦：${note.mustTry}</span><br/>` : ''}
               <span class="text-xs text-gray-600">${cafe.address}</span><br/>
               <a href="${mapsUrl}" target="_blank" class="text-xs text-blue-600 underline mt-1 inline-block">開啟 Google 地圖 &rarr;</a>
             </div>
@@ -285,31 +426,55 @@
       emptyState.classList.add('hidden');
 
       grid.innerHTML = list.map(cafe => {
+        const note = userNotes[cafe.id] || {};
+        const isVisited = !!note.visited;
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
+
         return `
-          <article class="cafe-card bg-white rounded-xl p-5 border border-[#eadfd3] flex flex-col justify-between">
+          <article class="cafe-card bg-white rounded-xl p-5 border ${isVisited ? 'border-emerald-400 ring-1 ring-emerald-100' : 'border-[#eadfd3]'} flex flex-col justify-between">
             <div>
-              <div class="flex justify-between items-start gap-2">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f3ebe1] text-[#6f4e37]">
-                  ${cafe.city}
-                </span>
+              <div class="flex justify-between items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f3ebe1] text-[#6f4e37]">
+                    ${cafe.city}
+                  </span>
+                  <button onclick="toggleVisited('${cafe.id}')"
+                    class="text-xs font-bold px-2 py-0.5 rounded-full transition border ${isVisited ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-gray-500 border-gray-300 hover:border-emerald-500 hover:text-emerald-600'}">
+                    ${isVisited ? '✅ 已去過' : '+ 打卡'}
+                  </button>
+                </div>
                 <div class="flex items-center gap-1 text-sm font-bold text-[#d97706]">
                   <span>★ ${cafe.rating.toFixed(1)}</span>
                   <span class="text-xs font-normal text-[#8c7365]">(${cafe.reviews.toLocaleString()})</span>
                 </div>
               </div>
+
               <h3 class="font-bold text-lg text-[#2c221e] mt-2">${cafe.name}</h3>
               <p class="text-xs text-[#6e5a4f] mt-1">📍 ${cafe.address}</p>
               ${cafe.tags ? `<p class="text-xs text-[#8c7365] mt-2 bg-[#faf7f2] px-2.5 py-1.5 rounded-md">🏷️ ${cafe.tags}</p>` : ''}
+
+              <!-- 個人評論與推薦筆記區塊 -->
+              ${(note.myRating || note.mustTry || note.review) ? `
+                <div class="mt-3 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
+                  ${note.myRating ? `<div class="font-bold text-emerald-800">我的評分：${'⭐'.repeat(Number(note.myRating))}</div>` : ''}
+                  ${note.mustTry ? `<div class="text-emerald-900"><b>🍰 必吃必喝：</b>${note.mustTry}</div>` : ''}
+                  ${note.review ? `<div class="text-emerald-800"><b>📝 心得：</b>${note.review}</div>` : ''}
+                </div>
+              ` : ''}
             </div>
 
-            <div class="flex items-center justify-between pt-4 mt-4 border-t border-[#f3ebe1] text-xs font-medium">
-              <button onclick="focusCafeOnMap(${cafe.lat}, ${cafe.lng})" class="text-[#6f4e37] hover:text-[#3c2415] flex items-center gap-1">
-                🗺️ 在地圖查看
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-[#f3ebe1] text-xs font-medium">
+              <div class="flex items-center gap-3">
+                <button onclick="focusCafeOnMap(${cafe.lat}, ${cafe.lng})" class="text-[#6f4e37] hover:text-[#3c2415]">
+                  🗺️ 地圖
+                </button>
+                <button onclick="openNoteModal('${cafe.id}')" class="text-emerald-700 hover:text-emerald-900 font-bold">
+                  ✍️ 筆記/評論
+                </button>
+              </div>
               <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
                 class="bg-[#3c2415] hover:bg-[#593620] text-white px-3 py-1.5 rounded-lg transition">
-                Google 地圖導航 &nearr;
+                導航 &nearr;
               </a>
             </div>
           </article>
@@ -317,34 +482,38 @@
       }).join('');
     }
 
-    // 4. 匯出 CSV 功能（含 UTF-8 BOM，Excel 開啟不亂碼）
+    // 5. 匯出 CSV（含個人造訪狀態、評分、必吃必喝與評論）
     function exportCSV() {
       const list = getFilteredCafes();
       if (!list.length) return alert("目前沒有可匯出的資料");
 
-      const headers = ["縣市", "店名", "評分", "評論數", "地址", "特色標籤", "緯度", "經度"];
-      const rows = list.map(c => [
-        c.city,
-        `"${c.name.replace(/"/g, '""')}"`,
-        c.rating,
-        c.reviews,
-        `"${c.address.replace(/"/g, '""')}"`,
-        `"${(c.tags || "").replace(/"/g, '""')}"`,
-        c.lat,
-        c.lng
-      ]);
+      const headers = ["縣市", "店名", "Google評分", "評論數", "地址", "已造訪", "我的評分", "必吃必喝筆記", "個人評論"];
+      const rows = list.map(c => {
+        const note = userNotes[c.id] || {};
+        return [
+          c.city,
+          `"${c.name.replace(/"/g, '""')}"`,
+          c.rating,
+          c.reviews,
+          `"${c.address.replace(/"/g, '""')}"`,
+          note.visited ? "是" : "否",
+          note.myRating || "",
+          `"${(note.mustTry || "").replace(/"/g, '""')}"`,
+          `"${(note.review || "").replace(/"/g, '""')}"`
+        ];
+      });
 
       const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `taiwan_4plus_cafes_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `taiwan_cafes_notes_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    // 5. 串接 Google Places API (New) 即時擴充資料
+    // 6. 串接 Google Places API (New)
     function openApiModal() {
       document.getElementById('apiModal').classList.remove('hidden');
       document.getElementById('apiModal').classList.add('flex');
@@ -364,7 +533,7 @@
         return;
       }
 
-      statusEl.textContent = `⏳ 正在透過 Google Places API 抓取「${targetCity}」4.0 星以上咖啡廳...`;
+      statusEl.textContent = `⏳ 正在抓取「${targetCity}」4.0 星以上咖啡廳...`;
 
       try {
         const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
@@ -421,6 +590,7 @@
     // 綁定事件監聽
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('cityFilter').addEventListener('change', render);
+    document.getElementById('visitedFilter').addEventListener('change', render);
     document.getElementById('sortFilter').addEventListener('change', render);
     document.getElementById('ratingFilter').addEventListener('input', (e) => {
       document.getElementById('ratingVal').textContent = parseFloat(e.target.value).toFixed(1);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台灣 3.5 星以上咖啡廳社群地圖 | Firebase 即時同步版</title>
+  <title>台灣 3.5 星以上咖啡廳社群地圖 | 免設定即用版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -42,10 +42,10 @@
       <div>
         <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
           <span>☕</span> 全台灣 3.5★+ 咖啡廳社群地圖
-          <span id="connStatus" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-600/80 font-normal">連線中...</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-600 font-normal">🟢 免設定即用</span>
         </h1>
         <p class="text-[11px] text-[#d6c5b3]">
-          Firebase 雲端即時同步・公開打卡・好友確認・換頭貼・即時私訊與已讀
+          公開打卡評論・留言互動・好友接受/拒絕・換頭貼・即時私訊與已讀
         </p>
       </div>
 
@@ -57,7 +57,7 @@
             <span id="headerAvatarDisplay" class="text-sm">☕</span>
           </button>
           <span>我的暱稱：</span>
-          <input id="myNameInput" type="text" placeholder="輸入暱稱登入" onchange="updateMyName(this.value)"
+          <input id="myNameInput" type="text" placeholder="輸入暱稱" onchange="updateMyName(this.value)"
             class="bg-[#3c2415] text-white rounded px-2 py-0.5 w-24 border border-[#855e42] focus:outline-none text-xs" />
         </div>
 
@@ -154,7 +154,7 @@
         <div class="grid grid-cols-6 gap-2" id="emojiAvatarGrid"></div>
       </div>
       <div class="border-t border-[#eadfd3] pt-3">
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1.5">或是上傳照片（自動壓縮同步至雲端）：</label>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1.5">或是上傳照片：</label>
         <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarUpload(event)"
           class="text-xs w-full text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#faf7f2] file:text-[#3c2415] hover:file:bg-[#eadfd3]" />
       </div>
@@ -235,7 +235,7 @@
   <div id="socialModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl max-w-3xl w-full h-[560px] flex flex-col shadow-xl overflow-hidden">
       <div class="p-3.5 border-b border-[#eadfd3] flex justify-between items-center bg-[#3c2415] text-white">
-        <h3 class="font-bold text-base">👥 雲端好友確認與即時私訊</h3>
+        <h3 class="font-bold text-base">👥 好友確認與即時私訊</h3>
         <button onclick="closeSocialModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
@@ -245,7 +245,7 @@
           <div class="p-2.5 border-b border-[#eadfd3] space-y-1.5">
             <label class="block text-[11px] font-bold text-[#6f4e37]">➕ 送出好友邀請（輸入對方暱稱）</label>
             <div class="flex gap-1">
-              <input id="addFriendInput" type="text" placeholder="對方設定的暱稱" onkeypress="if(event.key==='Enter') sendFriendRequest()"
+              <input id="addFriendInput" type="text" placeholder="輸入對方暱稱" onkeypress="if(event.key==='Enter') sendFriendRequest()"
                 class="w-full border border-[#d6c5b3] rounded px-2 py-1 text-xs bg-white" />
               <button onclick="sendFriendRequest()" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2.5 rounded shrink-0">
                 邀請
@@ -254,9 +254,9 @@
           </div>
 
           <div class="flex-1 overflow-y-auto">
-            <!-- 收到的待確認邀請 -->
+            <!-- 收到的待確認邀請（接受 / 拒絕） -->
             <div id="incomingRequestsSection" class="p-2 border-b border-[#eadfd3] bg-amber-50/70 hidden">
-              <div class="text-[10px] font-bold text-amber-800 mb-1.5">📩 收到的好友邀請</div>
+              <div class="text-[10px] font-bold text-amber-800 mb-1.5">📩 待確認的好友邀請</div>
               <div id="incomingRequestsList" class="space-y-1.5"></div>
             </div>
 
@@ -273,7 +273,7 @@
           </div>
           <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#fdfbf7]"></div>
           <div class="p-3 border-t border-[#eadfd3] flex gap-2 bg-white">
-            <input id="chatInput" type="text" placeholder="輸入訊息（即時傳給對方）..." onkeypress="if(event.key==='Enter') sendMessage()"
+            <input id="chatInput" type="text" placeholder="輸入訊息..." onkeypress="if(event.key==='Enter') sendMessage()"
               class="flex-1 border border-[#d6c5b3] rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
             <button onclick="sendMessage()" class="bg-[#3c2415] hover:bg-[#593620] text-white text-xs px-4 py-2 rounded-lg font-medium shrink-0">
               傳送
@@ -285,49 +285,10 @@
   </div>
 
   <footer class="text-center text-xs text-[#8c7365] py-5 border-t border-[#eadfd3] mt-10">
-    Open Source on GitHub & CodePen · Powered by Firebase Firestore
+    Open Source on GitHub & CodePen · 免設定跨分頁即時同步版
   </footer>
 
-  <!-- Firebase SDK (Module 載入) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
-      onSnapshot, query, where, orderBy, arrayUnion, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    // =========================================================================
-    // 👈 請換成你在 Firebase Console 取得的 firebaseConfig 設定！
-    // =========================================================================
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    let db = null;
-    let firebaseReady = false;
-    const statusBadge = document.getElementById("connStatus");
-
-    try {
-      if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-        statusBadge.textContent = "⚠️ 尚未填入 Firebase 設定";
-        statusBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-rose-600 font-normal";
-      } else {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        firebaseReady = true;
-        statusBadge.textContent = "🟢 雲端已連線";
-        statusBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-600 font-normal";
-      }
-    } catch (e) {
-      statusBadge.textContent = "❌ 連線失敗";
-      statusBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-rose-600 font-normal";
-    }
-
+  <script>
     // 1. 咖啡廳資料庫（3.5 星以上）
     const cafesData = [
       { id: "tw-01", city: "台北市", name: "Simple Kaffa 興波咖啡 旗艦店", rating: 4.5, reviews: 4820, address: "台北市中正區忠孝東路二段27號", tags: "世界冠軍咖啡、皺皺蜂蜜蛋糕、手沖", lat: 25.0443, lng: 121.5284 },
@@ -346,15 +307,57 @@
       { id: "tw-20", city: "台東縣", name: "薄荷巴黎 Coffee House", rating: 4.6, reviews: 980, address: "台東縣台東市傳廣路234巷11號", tags: "法式鄉村老屋、手工甜點、庭院", lat: 22.7615, lng: 121.1438 }
     ];
 
-    // 2. 使用者本地基本資料（僅紀錄自己的暱稱與頭貼，社群資料全走 Firestore）
-    let myName = localStorage.getItem("cafe_my_name") || "訪客";
-    let myAvatar = localStorage.getItem("cafe_my_avatar") || "☕";
-    let activeChatFriend = null; // 對方暱稱
+    // 2. 免後端狀態管理（跨分頁即時同步）
+    const STORAGE_KEY = "taiwan_cafe_social_v5";
+    const defaultData = {
+      posts: [],
+      friendRequests: [], // { id, from, to, status: 'pending' | 'accepted' }
+      chats: {}           // { [chatId]: [{ id, from, text, time, read }] }
+    };
 
-    let cloudPosts = [];
-    let cloudFriendRequests = [];
-    let cloudMessages = [];
-    let unsubscribeMsgs = null;
+    function loadData() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (parsed && typeof parsed === "object") {
+          return {
+            posts: Array.isArray(parsed.posts) ? parsed.posts : [],
+            friendRequests: Array.isArray(parsed.friendRequests) ? parsed.friendRequests : [],
+            chats: parsed.chats && typeof parsed.chats === "object" ? parsed.chats : {}
+          };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    let dbData = loadData();
+    let myName = sessionStorage.getItem("cafe_tab_name") || "訪客";
+    let myAvatar = sessionStorage.getItem("cafe_tab_avatar") || "☕";
+    let activeChatFriend = null;
+
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("taiwan_cafe_sync") : null;
+
+    function saveAndSync() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dbData));
+      if (channel) channel.postMessage({ type: "sync" });
+    }
+
+    function onExternalUpdate() {
+      dbData = loadData();
+      render();
+      if (!document.getElementById("feedModal").classList.contains("hidden")) {
+        renderFeedPosts(document.getElementById("feedCafeId").value);
+      }
+      renderSocialLists();
+      if (activeChatFriend && !document.getElementById("socialModal").classList.contains("hidden")) {
+        markMessagesAsRead(activeChatFriend);
+      }
+      renderChatMessages();
+    }
+
+    if (channel) channel.onmessage = onExternalUpdate;
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) onExternalUpdate();
+    });
 
     function escapeHTML(str) {
       return String(str || "")
@@ -390,59 +393,19 @@
       return [nameA.trim(), nameB.trim()].sort().join("___");
     }
 
-    // 3. 監聽 Firebase 即時資料
-    function startCloudListeners() {
-      if (!firebaseReady) return;
-
-      // 監聽公開打卡牆
-      onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc")), (snap) => {
-        cloudPosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        render();
-        const feedModal = document.getElementById("feedModal");
-        if (!feedModal.classList.contains("hidden")) {
-          renderFeedPosts(document.getElementById("feedCafeId").value);
-        }
-      });
-
-      // 監聽好友邀請與好友關係
-      onSnapshot(collection(db, "friendRequests"), (snap) => {
-        cloudFriendRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderSocialLists();
-      });
-    }
-
-    function listenToChat(friendName) {
-      if (unsubscribeMsgs) unsubscribeMsgs();
-      if (!firebaseReady || !friendName) return;
-
-      const chatId = getChatId(myName, friendName);
-      const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
-      unsubscribeMsgs = onSnapshot(q, (snap) => {
-        cloudMessages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // 自動將對方傳來的未讀訊息標記為已讀
-        snap.docs.forEach(d => {
-          const data = d.data();
-          if (data.from !== myName && !data.read) {
-            updateDoc(doc(db, "chats", chatId, "messages", d.id), { read: true });
-          }
-        });
-        renderChatMessages();
-      });
-    }
-
-    // 4. 頭貼與暱稱更新
-    window.updateMyName = function(val) {
+    // 3. 頭貼與暱稱更新
+    function updateMyName(val) {
       myName = val.trim() || "訪客";
-      localStorage.setItem("cafe_my_name", myName);
+      sessionStorage.setItem("cafe_tab_name", myName);
       if (!document.getElementById("feedModal").classList.contains("hidden")) {
         document.getElementById("postAsUserName").textContent = myName;
       }
       renderSocialLists();
-      if (activeChatFriend) listenToChat(activeChatFriend);
-    };
+      renderChatMessages();
+    }
 
     const emojiOptions = ["☕", "🧋", "🍰", "🥐", "🐱", "🐶", "🦊", "🐻", "🐼", "🧑‍💻", "👩‍🎨", "😎"];
-    window.openAvatarModal = function() {
+    function openAvatarModal() {
       const grid = document.getElementById("emojiAvatarGrid");
       grid.innerHTML = emojiOptions.map(em => `
         <button onclick="selectEmojiAvatar('${em}')"
@@ -453,43 +416,39 @@
       const modal = document.getElementById("avatarModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-    };
-    window.closeAvatarModal = function() {
+    }
+    function closeAvatarModal() {
       const modal = document.getElementById("avatarModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    };
-    window.selectEmojiAvatar = function(em) {
+    }
+    function selectEmojiAvatar(em) {
       myAvatar = em;
-      localStorage.setItem("cafe_my_avatar", myAvatar);
+      sessionStorage.setItem("cafe_tab_avatar", myAvatar);
       refreshHeaderProfile();
       closeAvatarModal();
-    };
-    window.handleAvatarUpload = function(event) {
+    }
+    function handleAvatarUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // 壓縮成 128x128 小圖避免超過 Firestore 文件大小限制
           const canvas = document.createElement("canvas");
-          const size = 128;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, size, size);
+          canvas.width = 128; canvas.height = 128;
+          canvas.getContext("2d").drawImage(img, 0, 0, 128, 128);
           myAvatar = canvas.toDataURL("image/jpeg", 0.75);
-          localStorage.setItem("cafe_my_avatar", myAvatar);
+          sessionStorage.setItem("cafe_tab_avatar", myAvatar);
           refreshHeaderProfile();
           closeAvatarModal();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
-    };
+    }
 
-    // 5. 初始化地圖
+    // 4. 初始化地圖
     const map = L.map('map').setView([23.7, 120.95], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -498,13 +457,13 @@
     let markersLayer = L.layerGroup().addTo(map);
 
     window.addEventListener('load', () => setTimeout(() => map.invalidateSize(), 300));
-    window.resetMapView = () => map.setView([23.7, 120.95], 7);
-    window.focusCafeOnMap = (lat, lng) => {
+    function resetMapView() { map.setView([23.7, 120.95], 7); }
+    function focusCafeOnMap(lat, lng) {
       map.setView([lat, lng], 16);
       document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
+    }
 
-    // 6. 篩選與主畫面渲染
+    // 5. 篩選與渲染
     function getFilteredCafes() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const city = document.getElementById('cityFilter').value;
@@ -512,7 +471,7 @@
       const sortBy = document.getElementById('sortFilter').value;
 
       let filtered = cafesData.filter(c => {
-        const cafePosts = cloudPosts.filter(p => p.cafeId === c.id);
+        const cafePosts = dbData.posts.filter(p => p.cafeId === c.id);
         const matchPosts = cafePosts.some(p =>
           (p.content || "").toLowerCase().includes(keyword) || (p.mustTry || "").toLowerCase().includes(keyword)
         );
@@ -530,7 +489,7 @@
         if (sortBy === "rating_desc") return b.rating - a.rating || b.reviews - a.reviews;
         if (sortBy === "reviews_desc") return b.reviews - a.reviews;
         if (sortBy === "posts_desc") {
-          return cloudPosts.filter(p => p.cafeId === b.id).length - cloudPosts.filter(p => p.cafeId === a.id).length;
+          return dbData.posts.filter(p => p.cafeId === b.id).length - dbData.posts.filter(p => p.cafeId === a.id).length;
         }
         return 0;
       });
@@ -543,11 +502,11 @@
       const emptyState = document.getElementById('emptyState');
 
       document.getElementById('resultCount').textContent = list.length;
-      document.getElementById('totalPostsCount').textContent = cloudPosts.length;
+      document.getElementById('totalPostsCount').textContent = dbData.posts.length;
 
       markersLayer.clearLayers();
       list.forEach(cafe => {
-        const postCount = cloudPosts.filter(p => p.cafeId === cafe.id).length;
+        const postCount = dbData.posts.filter(p => p.cafeId === cafe.id).length;
         L.marker([cafe.lat, cafe.lng]).bindPopup(`
           <div class="text-xs">
             <strong class="text-[#3c2415] text-sm">${cafe.name}</strong><br/>
@@ -565,7 +524,7 @@
       emptyState.classList.add('hidden');
 
       grid.innerHTML = list.map(cafe => {
-        const cafePosts = cloudPosts.filter(p => p.cafeId === cafe.id);
+        const cafePosts = dbData.posts.filter(p => p.cafeId === cafe.id);
         const latestPost = cafePosts[0];
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
 
@@ -613,8 +572,8 @@
       }).join('');
     }
 
-    // 7. 公開打卡與留言回覆（同步 Firestore）
-    window.openFeedModal = function(cafeId) {
+    // 6. 公開打卡與留言回覆
+    function openFeedModal(cafeId) {
       const cafe = cafesData.find(c => c.id === cafeId);
       if (!cafe) return;
       document.getElementById("feedCafeId").value = cafeId;
@@ -625,16 +584,16 @@
       const modal = document.getElementById("feedModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-    };
-    window.closeFeedModal = () => {
+    }
+    function closeFeedModal() {
       const modal = document.getElementById("feedModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    };
+    }
 
     function renderFeedPosts(cafeId) {
       const listEl = document.getElementById("feedPostsList");
-      const cafePosts = cloudPosts.filter(p => p.cafeId === cafeId);
+      const cafePosts = dbData.posts.filter(p => p.cafeId === cafeId);
       if (cafePosts.length === 0) {
         listEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">目前還沒有人打卡，快來搶頭香分享吧！</div>`;
         return;
@@ -672,9 +631,9 @@
 
             <div class="flex gap-1.5 pt-1">
               <input id="replyInput_${post.id}" type="text" placeholder="回覆這則評論..."
-                onkeypress="if(event.key==='Enter') submitReply('${post.id}')"
+                onkeypress="if(event.key==='Enter') submitReply('${post.id}', '${cafeId}')"
                 class="flex-1 border border-[#d6c5b3] rounded-lg px-2 py-1 text-xs" />
-              <button onclick="submitReply('${post.id}')" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2.5 py-1 rounded-lg">
+              <button onclick="submitReply('${post.id}', '${cafeId}')" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2.5 py-1 rounded-lg">
                 回覆
               </button>
             </div>
@@ -683,43 +642,45 @@
       `).join('');
     }
 
-    window.submitPublicPost = async function() {
-      if (!firebaseReady) return alert("請先在程式碼中填入你的 Firebase firebaseConfig 設定！");
+    function submitPublicPost() {
       const cafeId = document.getElementById("feedCafeId").value;
       const rating = Number(document.getElementById("newPostRating").value);
       const mustTry = document.getElementById("newPostMustTry").value.trim();
       const content = document.getElementById("newPostContent").value.trim();
       if (!content) return alert("請輸入心得或評論內容喔！");
 
-      await addDoc(collection(db, "posts"), {
+      dbData.posts.unshift({
+        id: "p_" + Date.now(),
         cafeId, authorName: myName, authorAvatar: myAvatar,
-        rating, mustTry, content, time: nowTimeStr(),
-        replies: [], createdAt: serverTimestamp()
+        rating, mustTry, content, time: nowTimeStr(), replies: []
       });
 
       document.getElementById("newPostMustTry").value = "";
       document.getElementById("newPostContent").value = "";
-    };
+      saveAndSync();
+      renderFeedPosts(cafeId);
+      render();
+    }
 
-    window.submitReply = async function(postId) {
-      if (!firebaseReady) return alert("請先填入 Firebase 設定！");
+    function submitReply(postId, cafeId) {
       const input = document.getElementById(`replyInput_${postId}`);
       const content = input.value.trim();
       if (!content) return;
+      const post = dbData.posts.find(p => p.id === postId);
+      if (post) {
+        if (!post.replies) post.replies = [];
+        post.replies.push({
+          authorName: myName, authorAvatar: myAvatar, content, time: nowTimeStr(true)
+        });
+        saveAndSync();
+        renderFeedPosts(cafeId);
+      }
+    }
 
-      await updateDoc(doc(db, "posts", postId), {
-        replies: arrayUnion({
-          authorName: myName, authorAvatar: myAvatar,
-          content, time: nowTimeStr(true)
-        })
-      });
-      input.value = "";
-    };
-
-    // 8. 好友系統（雲端即時同步：送出邀請 -> 對方接受/拒絕）
+    // 7. 好友系統（接受 / 拒絕）
     function getMyAcceptedFriends() {
       const names = new Set();
-      cloudFriendRequests.forEach(r => {
+      dbData.friendRequests.forEach(r => {
         if (r.status === "accepted") {
           if (r.from === myName) names.add(r.to);
           if (r.to === myName) names.add(r.from);
@@ -728,55 +689,70 @@
       return Array.from(names);
     }
 
-    window.sendFriendRequest = async function() {
-      if (!firebaseReady) return alert("請先填入 Firebase 設定！");
+    function sendFriendRequest() {
       const input = document.getElementById("addFriendInput");
       const targetName = input.value.trim();
       if (!targetName || targetName === myName) return;
 
-      await addDoc(collection(db, "friendRequests"), {
-        from: myName, to: targetName, status: "pending", createdAt: serverTimestamp()
+      dbData.friendRequests.push({
+        id: "fr_" + Date.now(), from: myName, to: targetName, status: "pending"
       });
       input.value = "";
-      alert(`已送出好友邀請給「${targetName}」！`);
-    };
+      saveAndSync();
+      renderSocialLists();
+    }
 
-    window.acceptFriendRequest = async function(reqId) {
-      await updateDoc(doc(db, "friendRequests", reqId), { status: "accepted" });
-    };
+    function acceptFriendRequest(reqId) {
+      const req = dbData.friendRequests.find(r => r.id === reqId);
+      if (req) {
+        req.status = "accepted";
+        activeChatFriend = req.from === myName ? req.to : req.from;
+        saveAndSync();
+        renderSocialLists();
+        renderChatMessages();
+      }
+    }
 
-    window.rejectFriendRequest = async function(reqId) {
-      await deleteDoc(doc(db, "friendRequests", reqId));
-    };
+    function rejectFriendRequest(reqId) {
+      dbData.friendRequests = dbData.friendRequests.filter(r => r.id !== reqId);
+      saveAndSync();
+      renderSocialLists();
+    }
 
     function renderSocialLists() {
-      const incoming = cloudFriendRequests.filter(r => r.to === myName && r.status === "pending");
-      const incomingSec = document.getElementById("incomingRequestsSection");
-      const incomingList = document.getElementById("incomingRequestsList");
+      const pending = dbData.friendRequests.filter(r => r.status === "pending" && (r.to === myName || r.from === myName));
+      const sec = document.getElementById("incomingRequestsSection");
+      const list = document.getElementById("incomingRequestsList");
 
-      if (incoming.length === 0) {
-        incomingSec.classList.add("hidden");
+      if (pending.length === 0) {
+        sec.classList.add("hidden");
         document.getElementById("unreadBadge").classList.add("hidden");
       } else {
-        incomingSec.classList.remove("hidden");
+        sec.classList.remove("hidden");
         document.getElementById("unreadBadge").classList.remove("hidden");
-        incomingList.innerHTML = incoming.map(r => `
-          <div class="bg-white border border-amber-200 rounded-lg p-2 text-xs space-y-1.5">
-            <div class="font-bold text-[#3c2415]">👤 ${escapeHTML(r.from)}</div>
-            <div class="flex gap-1.5">
-              <button onclick="acceptFriendRequest('${r.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1 rounded text-[10px] font-bold">接受</button>
-              <button onclick="rejectFriendRequest('${r.id}')" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white py-1 rounded text-[10px] font-bold">拒絕</button>
+        list.innerHTML = pending.map(r => {
+          const displayName = r.from === myName ? r.to : r.from;
+          return `
+            <div class="bg-white border border-amber-200 rounded-lg p-2 text-xs space-y-1.5">
+              <div class="font-bold text-[#3c2415]">👤 ${escapeHTML(displayName)}</div>
+              <div class="flex gap-1.5">
+                <button onclick="acceptFriendRequest('${r.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1 rounded text-[10px] font-bold">接受</button>
+                <button onclick="rejectFriendRequest('${r.id}')" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white py-1 rounded text-[10px] font-bold">拒絕</button>
+              </div>
             </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       const myFriends = getMyAcceptedFriends();
       const sidebar = document.getElementById("friendsSidebar");
       if (myFriends.length === 0) {
         sidebar.innerHTML = `<div class="p-3 text-center text-[11px] text-gray-400">尚無已確認的好友</div>`;
+        activeChatFriend = null;
         return;
       }
+
+      if (!myFriends.includes(activeChatFriend)) activeChatFriend = myFriends[0];
 
       sidebar.innerHTML = myFriends.map(fname => `
         <button onclick="selectChatFriend('${escapeHTML(fname)}')"
@@ -786,29 +762,39 @@
       `).join('');
     }
 
-    window.selectChatFriend = function(fname) {
-      activeChatFriend = fname;
-      renderSocialLists();
-      listenToChat(fname);
-    };
+    function markMessagesAsRead(fname) {
+      const chatId = getChatId(myName, fname);
+      const msgs = dbData.chats[chatId] || [];
+      let changed = false;
+      msgs.forEach(m => {
+        if (m.from !== myName && !m.read) {
+          m.read = true;
+          changed = true;
+        }
+      });
+      if (changed) saveAndSync();
+    }
 
-    window.openSocialModal = function() {
+    function selectChatFriend(fname) {
+      activeChatFriend = fname;
+      markMessagesAsRead(fname);
       renderSocialLists();
-      const myFriends = getMyAcceptedFriends();
-      if (!activeChatFriend && myFriends.length > 0) {
-        activeChatFriend = myFriends[0];
-        listenToChat(activeChatFriend);
-      }
+      renderChatMessages();
+    }
+
+    function openSocialModal() {
+      renderSocialLists();
+      if (activeChatFriend) markMessagesAsRead(activeChatFriend);
       renderChatMessages();
       const modal = document.getElementById("socialModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-    };
-    window.closeSocialModal = () => {
+    }
+    function closeSocialModal() {
       const modal = document.getElementById("socialModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    };
+    }
 
     function renderChatMessages() {
       const header = document.getElementById("chatHeader");
@@ -820,13 +806,16 @@
         return;
       }
 
-      header.innerHTML = `<span>👤 與 ${escapeHTML(activeChatFriend)} 的即時私訊</span>`;
-      if (cloudMessages.length === 0) {
+      header.innerHTML = `<span>👤 與 ${escapeHTML(activeChatFriend)} 的私訊對話</span>`;
+      const chatId = getChatId(myName, activeChatFriend);
+      const msgs = dbData.chats[chatId] || [];
+
+      if (msgs.length === 0) {
         box.innerHTML = `<div class="text-center text-xs text-gray-400 py-8">已經成為好友囉！傳個訊息打招呼吧 ☕</div>`;
         return;
       }
 
-      box.innerHTML = cloudMessages.map(m => {
+      box.innerHTML = msgs.map(m => {
         const isMe = m.from === myName;
         return `
           <div class="flex items-end gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}">
@@ -846,22 +835,28 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    window.sendMessage = async function() {
-      if (!firebaseReady) return alert("請先填入 Firebase 設定！");
+    function sendMessage() {
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
-      if (!text || !activeChatFriend) return;
+      if (!text) return;
+      if (!activeChatFriend) {
+        alert("請先在左側新增並接受一位好友，才能傳送訊息喔！");
+        return;
+      }
 
       const chatId = getChatId(myName, activeChatFriend);
-      await addDoc(collection(db, "chats", chatId, "messages"), {
-        from: myName, text, time: nowTimeStr(true),
-        read: false, createdAt: serverTimestamp()
+      if (!dbData.chats[chatId]) dbData.chats[chatId] = [];
+      dbData.chats[chatId].push({
+        id: "m_" + Date.now(), from: myName, text, time: nowTimeStr(true), read: false
       });
-      input.value = "";
-    };
 
-    // 9. 一鍵邀請好友打卡
-    window.openInviteModal = function(cafeId) {
+      input.value = "";
+      saveAndSync();
+      renderChatMessages();
+    }
+
+    // 8. 一鍵邀請好友打卡
+    function openInviteModal(cafeId) {
       const cafe = cafesData.find(c => c.id === cafeId);
       if (!cafe) return;
       document.getElementById("inviteCafeId").value = cafeId;
@@ -870,7 +865,7 @@
       const myFriends = getMyAcceptedFriends();
       const friendsListEl = document.getElementById("inviteFriendsList");
       if (myFriends.length === 0) {
-        friendsListEl.innerHTML = `<div class="text-xs text-gray-500 text-center py-3">尚未有已確認的好友，請先到「👥 好友 / 訊息」加入並確認！</div>`;
+        friendsListEl.innerHTML = `<div class="text-xs text-gray-500 text-center py-3">尚未有已確認的好友，請先到「👥 好友 / 訊息」加入並接受！</div>`;
       } else {
         friendsListEl.innerHTML = myFriends.map(fname => `
           <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-[#eadfd3] cursor-pointer hover:bg-amber-50">
@@ -882,45 +877,46 @@
       const modal = document.getElementById("inviteModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-    };
-    window.closeInviteModal = () => {
+    }
+    function closeInviteModal() {
       const modal = document.getElementById("inviteModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    };
+    }
 
-    window.sendInvites = async function() {
-      if (!firebaseReady) return alert("請先填入 Firebase 設定！");
+    function sendInvites() {
       const cafeId = document.getElementById("inviteCafeId").value;
       const cafe = cafesData.find(c => c.id === cafeId);
       const note = document.getElementById("inviteNote").value.trim();
       const checked = Array.from(document.querySelectorAll(".invite-checkbox:checked")).map(cb => cb.value);
       if (checked.length === 0) return alert("請至少勾選一位好友！");
 
-      for (const fname of checked) {
+      checked.forEach(fname => {
         const chatId = getChatId(myName, fname);
-        await addDoc(collection(db, "chats", chatId, "messages"), {
+        if (!dbData.chats[chatId]) dbData.chats[chatId] = [];
+        dbData.chats[chatId].push({
+          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
           from: myName,
           text: `📩【一鍵邀請打卡】我想約你去「${cafe.name}」（${cafe.city}）！\n備註：${note}`,
           time: nowTimeStr(true),
-          read: false,
-          createdAt: serverTimestamp()
+          read: false
         });
-      }
+      });
+
+      saveAndSync();
       closeInviteModal();
       activeChatFriend = checked[0];
-      listenToChat(activeChatFriend);
       openSocialModal();
-    };
+    }
 
-    // 10. 匯出 CSV
-    window.exportCSV = function() {
+    // 9. 匯出 CSV
+    function exportCSV() {
       const list = getFilteredCafes();
       if (!list.length) return alert("目前沒有可匯出的資料");
       const headers = ["縣市", "店名", "Google評分", "Google評論數", "社群打卡數", "地址"];
       const rows = list.map(c => [
         c.city, `"${c.name.replace(/"/g, '""')}"`, c.rating, c.reviews,
-        cloudPosts.filter(p => p.cafeId === c.id).length, `"${c.address.replace(/"/g, '""')}"`
+        dbData.posts.filter(p => p.cafeId === c.id).length, `"${c.address.replace(/"/g, '""')}"`
       ]);
       const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -930,9 +926,8 @@
       a.download = `taiwan_cafes_social_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-    };
+    }
 
-    // 綁定篩選事件與初始化
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('cityFilter').addEventListener('change', render);
     document.getElementById('sortFilter').addEventListener('change', render);
@@ -943,7 +938,6 @@
 
     refreshHeaderProfile();
     render();
-    startCloudListeners();
   </script>
 </body>
 </html>

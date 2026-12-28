@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台灣 3.5 星以上精品咖啡廳地圖指南 | Taiwan 3.5★+ Cafes</title>
+  <title>台灣 3.5 星以上咖啡廳社群地圖 | Taiwan Cafe Social</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -15,7 +15,7 @@
       color: #2c221e;
     }
     #map {
-      height: 450px;
+      height: 380px;
       width: 100%;
       border-radius: 0.75rem;
       z-index: 10;
@@ -29,30 +29,40 @@
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .cafe-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 20px rgba(74, 44, 24, 0.1);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(74, 44, 24, 0.08);
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- 頂部導覽列 -->
-  <header class="bg-[#3c2415] text-[#fdfbf7] shadow-md">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+  <header class="bg-[#3c2415] text-[#fdfbf7] shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col md:flex-row justify-between items-center gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
-          <span>☕</span> 全台灣 3.5★ 以上咖啡廳探索與打卡筆記
+        <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
+          <span>☕</span> 全台灣 3.5★+ 咖啡廳社群地圖
         </h1>
-        <p class="text-xs text-[#d6c5b3] mt-1">
-          紀錄你去過的咖啡廳、個人星等評論與必吃必喝筆記（資料自動儲存在瀏覽器中）
+        <p class="text-[11px] text-[#d6c5b3]">
+          公開打卡評論・留言互動・加好友私訊・一鍵揪團喝咖啡
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button onclick="openApiModal()" class="bg-[#6f4e37] hover:bg-[#855e42] text-white text-sm px-3.5 py-2 rounded-lg transition">
-          🔑 串接 Google API
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 自由設定目前使用者的暱稱 -->
+        <div class="flex items-center gap-1.5 bg-[#52321e] px-2.5 py-1.5 rounded-lg text-xs">
+          <span>👤 我的暱稱：</span>
+          <input id="myNameInput" type="text" placeholder="請輸入暱稱" onchange="updateMyName(this.value)"
+            class="bg-[#3c2415] text-white rounded px-2 py-0.5 w-24 border border-[#855e42] focus:outline-none text-xs" />
+        </div>
+
+        <button onclick="openSocialModal()" class="bg-[#d97706] hover:bg-[#b45309] text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1">
+          👥 好友 / 訊息
+          <span id="unreadBadge" class="hidden bg-red-600 text-white text-[10px] px-1.5 rounded-full">!</span>
         </button>
-        <button onclick="exportCSV()" class="bg-[#d97706] hover:bg-[#b45309] text-white text-sm px-3.5 py-2 rounded-lg transition">
-          📥 匯出 CSV（含個人筆記）
+
+        <button onclick="exportCSV()" class="bg-[#6f4e37] hover:bg-[#855e42] text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition">
+          📥 匯出 CSV
         </button>
       </div>
     </div>
@@ -62,10 +72,10 @@
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
     <!-- 篩選控制列 -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">關鍵字搜尋（店名 / 筆記）</label>
-        <input id="searchInput" type="text" placeholder="例如：手沖、布丁、大安區..."
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">關鍵字搜尋（店名 / 評論內容）</label>
+        <input id="searchInput" type="text" placeholder="例如：手沖、布丁、興波..."
           class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
       </div>
 
@@ -90,15 +100,6 @@
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">造訪狀態</label>
-        <select id="visitedFilter" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6f4e37]">
-          <option value="ALL">全部咖啡廳</option>
-          <option value="VISITED">✅ 我去過的店</option>
-          <option value="NOT_VISITED">📌 還沒去過（口袋名單）</option>
-        </select>
-      </div>
-
-      <div>
         <label class="block text-xs font-bold text-[#6f4e37] mb-1">最低星等：<span id="ratingVal" class="text-[#d97706]">3.5</span> ★</label>
         <input id="ratingFilter" type="range" min="3.5" max="4.9" step="0.1" value="3.5"
           class="w-full accent-[#6f4e37] mt-2 cursor-pointer" />
@@ -108,17 +109,17 @@
         <label class="block text-xs font-bold text-[#6f4e37] mb-1">排序方式</label>
         <select id="sortFilter" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6f4e37]">
           <option value="rating_desc">評分由高到低</option>
-          <option value="reviews_desc">評論數由多到少</option>
-          <option value="city_asc">依縣市北至南排列</option>
+          <option value="reviews_desc">Google 評論數最多</option>
+          <option value="posts_desc">社群討論最熱絡</option>
         </select>
       </div>
     </section>
 
-    <!-- 統計與地圖區塊 -->
+    <!-- 地圖區塊 -->
     <section class="bg-white p-4 rounded-xl shadow-sm border border-[#eadfd3]">
       <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
         <h2 class="font-bold text-base text-[#3c2415]">
-          📍 咖啡廳分佈地圖（符合條件：<span id="resultCount" class="text-[#d97706]">0</span> 間 ｜ 已造訪：<span id="visitedCount" class="text-emerald-700">0</span> 間）
+          📍 咖啡廳分佈地圖（符合條件：<span id="resultCount" class="text-[#d97706]">0</span> 間 ｜ 社群總打卡：<span id="totalPostsCount" class="text-emerald-700">0</span> 則）
         </h2>
         <button onclick="resetMapView()" class="text-xs text-[#6f4e37] underline hover:text-[#3c2415]">
           重設全台灣視角
@@ -136,189 +137,178 @@
     </section>
   </main>
 
-  <!-- 個人筆記與評論彈窗 -->
-  <div id="noteModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+  <!-- 1. 公開評論 / 打卡牆彈窗 -->
+  <div id="feedModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-[#eadfd3] flex justify-between items-center bg-[#faf7f2]">
+        <div>
+          <h3 class="font-bold text-lg text-[#3c2415]">💬 大家の打卡與評論牆</h3>
+          <p id="feedModalCafeName" class="text-xs text-[#6f4e37] font-medium"></p>
+        </div>
+        <button onclick="closeFeedModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- 我要發文表單 -->
+        <div class="bg-[#faf7f2] p-3.5 rounded-xl border border-[#eadfd3] space-y-2.5">
+          <div class="text-xs font-bold text-[#3c2415]">
+            ✍️ 以「<span id="postAsUserName"></span>」身分打卡發文
+          </div>
+          <input type="hidden" id="feedCafeId" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="newPostRating" class="border border-[#d6c5b3] rounded-lg px-2 py-1.5 text-xs bg-white">
+              <option value="5">⭐⭐⭐⭐⭐ (5星)</option>
+              <option value="4">⭐⭐⭐⭐ (4星)</option>
+              <option value="3">⭐⭐⭐ (3星)</option>
+              <option value="2">⭐⭐ (2星)</option>
+              <option value="1">⭐ (1星)</option>
+            </select>
+            <input id="newPostMustTry" type="text" placeholder="推薦必吃/必喝" class="border border-[#d6c5b3] rounded-lg px-2 py-1.5 text-xs" />
+          </div>
+          <textarea id="newPostContent" rows="2" placeholder="分享你的心得、環境或口感..." class="w-full border border-[#d6c5b3] rounded-lg px-2.5 py-1.5 text-xs"></textarea>
+          <div class="text-right">
+            <button onclick="submitPublicPost()" class="bg-[#3c2415] hover:bg-[#593620] text-white text-xs px-4 py-1.5 rounded-lg font-medium">
+              發布公開打卡
+            </button>
+          </div>
+        </div>
+
+        <!-- 大家留言列表 -->
+        <div id="feedPostsList" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 一鍵邀請好友彈窗 -->
+  <div id="inviteModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex justify-between items-center border-b border-[#eadfd3] pb-2">
         <div>
-          <h3 class="font-bold text-lg text-[#3c2415]">✍️ 造訪紀錄與美食筆記</h3>
-          <p id="noteModalCafeName" class="text-xs text-[#6f4e37] font-medium mt-0.5"></p>
+          <h3 class="font-bold text-lg text-[#3c2415]">📩 一鍵邀請好友去打卡</h3>
+          <p id="inviteCafeName" class="text-xs text-[#6f4e37] font-medium"></p>
         </div>
-        <button onclick="closeNoteModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+        <button onclick="closeInviteModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
       </div>
-
-      <input type="hidden" id="noteCafeId" />
-
-      <label class="flex items-center gap-2 cursor-pointer bg-[#faf7f2] p-3 rounded-lg border border-[#eadfd3]">
-        <input id="noteVisitedCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
-        <span class="text-sm font-bold text-[#2c221e]">標記為「我去過這間店了！」</span>
-      </label>
+      <input type="hidden" id="inviteCafeId" />
 
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">我的個人評分</label>
-        <select id="noteMyRating" class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm bg-white">
-          <option value="">尚未評分</option>
-          <option value="5">⭐⭐⭐⭐⭐ (5星 - 必回訪！)</option>
-          <option value="4">⭐⭐⭐⭐ (4星 - 很不錯)</option>
-          <option value="3">⭐⭐⭐ (3星 - 普通/順路再喝)</option>
-          <option value="2">⭐⭐ (2星 - 不太合口味)</option>
-          <option value="1">⭐ (1星 - 踩雷)</option>
-        </select>
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1.5">選擇要邀請的好友（可複選）</label>
+        <div id="inviteFriendsList" class="space-y-1.5 max-h-40 overflow-y-auto border border-[#eadfd3] rounded-lg p-2 bg-[#faf7f2]"></div>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">🍰 什麼好喝 / 好吃？（推薦品項）</label>
-        <input id="noteMustTry" type="text" placeholder="例如：西西里咖啡、大人味布丁、肉桂捲..."
-          class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1">想約的時間 / 備註訊息</label>
+        <input id="inviteNote" type="text" value="這週末要不要一起去這間喝咖啡打卡？☕"
+          class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-xs" />
       </div>
 
-      <div>
-        <label class="block text-xs font-bold text-[#6f4e37] mb-1">📝 我的評論與環境筆記</label>
-        <textarea id="noteReview" rows="3" placeholder="紀錄環境、插座、光線或下次想點什麼..."
-          class="w-full border border-[#d6c5b3] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6f4e37]"></textarea>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeNoteModal()" class="px-4 py-2 text-sm rounded-lg border border-[#d6c5b3] hover:bg-gray-50">取消</button>
-        <button onclick="saveUserNote()" class="px-4 py-2 text-sm rounded-lg bg-[#3c2415] text-white hover:bg-[#593620] font-medium">
-          💾 儲存筆記
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeInviteModal()" class="px-4 py-1.5 text-xs rounded-lg border border-[#d6c5b3]">取消</button>
+        <button onclick="sendInvites()" class="px-4 py-1.5 text-xs rounded-lg bg-[#d97706] hover:bg-[#b45309] text-white font-bold">
+          🚀 發送邀請訊息
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Google Places API (New) 即時抓取彈窗 -->
-  <div id="apiModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg text-[#3c2415]">串接 Google Places API (New)</h3>
-        <button onclick="closeApiModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+  <!-- 3. 好友與私訊聊天室彈窗 -->
+  <div id="socialModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-3xl w-full h-[540px] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-3.5 border-b border-[#eadfd3] flex justify-between items-center bg-[#3c2415] text-white">
+        <h3 class="font-bold text-base">👥 好友清單與即時私訊</h3>
+        <button onclick="closeSocialModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
       </div>
-      <p class="text-xs text-gray-600 leading-relaxed">
-        輸入你的 Google Cloud API Key（需啟用 <b>Places API (New)</b>），即可直接透過瀏覽器向 Google 抓取指定縣市最新 3.5 星以上的咖啡廳資料。
-      </p>
-      <div>
-        <label class="block text-xs font-bold mb-1">Google API Key</label>
-        <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border rounded-lg px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold mb-1">選擇要即時抓取的縣市</label>
-        <select id="apiTargetCity" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
-          <option value="台北市">台北市</option>
-          <option value="新北市">新北市</option>
-          <option value="桃園市">桃園市</option>
-          <option value="新竹市">新竹市</option>
-          <option value="台中市">台中市</option>
-          <option value="嘉義市">嘉義市</option>
-          <option value="台南市">台南市</option>
-          <option value="高雄市">高雄市</option>
-          <option value="宜蘭縣">宜蘭縣</option>
-          <option value="花蓮縣">花蓮縣</option>
-          <option value="台東縣">台東縣</option>
-        </select>
-      </div>
-      <div id="apiStatus" class="text-xs text-[#6f4e37] font-medium"></div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeApiModal()" class="px-4 py-2 text-sm rounded-lg border">取消</button>
-        <button onclick="fetchFromGoogleAPI()" class="px-4 py-2 text-sm rounded-lg bg-[#3c2415] text-white hover:bg-[#593620]">
-          開始抓取並加入清單
-        </button>
+
+      <div class="flex flex-1 overflow-hidden">
+        <!-- 左側：好友列表與加好友 -->
+        <div class="w-1/3 border-r border-[#eadfd3] bg-[#faf7f2] flex flex-col">
+          <div class="p-2.5 border-b border-[#eadfd3] space-y-1.5">
+            <label class="block text-[11px] font-bold text-[#6f4e37]">➕ 新增好友（輸入暱稱）</label>
+            <div class="flex gap-1">
+              <input id="addFriendInput" type="text" placeholder="輸入好友暱稱" onkeypress="if(event.key==='Enter') addFriend()"
+                class="w-full border border-[#d6c5b3] rounded px-2 py-1 text-xs bg-white" />
+              <button onclick="addFriend()" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2 rounded shrink-0">加入</button>
+            </div>
+          </div>
+          <div id="friendsSidebar" class="flex-1 overflow-y-auto divide-y divide-[#eadfd3]"></div>
+        </div>
+
+        <!-- 右側：聊天視窗 -->
+        <div class="w-2/3 flex flex-col bg-white">
+          <div id="chatHeader" class="p-3 border-b border-[#eadfd3] text-sm font-bold text-[#3c2415] bg-gray-50">
+            請先新增好友並從左側選擇對話對象
+          </div>
+          <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#fdfbf7]"></div>
+          <div class="p-3 border-t border-[#eadfd3] flex gap-2 bg-white">
+            <input id="chatInput" type="text" placeholder="輸入訊息..." onkeypress="if(event.key==='Enter') sendMessage()"
+              class="flex-1 border border-[#d6c5b3] rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
+            <button onclick="sendMessage()" class="bg-[#3c2415] hover:bg-[#593620] text-white text-xs px-4 py-2 rounded-lg font-medium">
+              傳送
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 頁尾 -->
-  <footer class="text-center text-xs text-[#8c7365] py-6 border-t border-[#eadfd3] mt-10">
-    Open Source on GitHub & CodePen · Taiwan 3.5★+ Cafe Directory & Journal
+  <footer class="text-center text-xs text-[#8c7365] py-5 border-t border-[#eadfd3] mt-10">
+    Open Source on GitHub & CodePen · Taiwan 3.5★+ Cafe Social Platform
   </footer>
 
   <script>
-    // 1. 內建全台灣代表性 3.5 星以上咖啡廳初始資料集
-    let cafesData = [
+    // 1. 咖啡廳資料庫（3.5 星以上）
+    const cafesData = [
       { id: "tw-01", city: "台北市", name: "Simple Kaffa 興波咖啡 旗艦店", rating: 4.5, reviews: 4820, address: "台北市中正區忠孝東路二段27號", tags: "世界冠軍咖啡、皺皺蜂蜜蛋糕、手沖", lat: 25.0443, lng: 121.5284 },
       { id: "tw-02", city: "台北市", name: "Fika Fika Cafe", rating: 4.4, reviews: 3150, address: "台北市中山區伊通街33號", tags: "北歐烘焙、陽光天井、精品拿鐵", lat: 25.0504, lng: 121.5348 },
       { id: "tw-03", city: "台北市", name: "Rufous Coffee Roasters", rating: 4.6, reviews: 1640, address: "台北市大安區復興南路二段339號", tags: "亞洲50大咖啡、自家烘焙、復古木質", lat: 25.0245, lng: 121.5434 },
       { id: "tw-04", city: "新北市", name: "Merci Cafe", rating: 4.3, reviews: 2890, address: "新北市板橋區新民街7巷17號", tags: "板橋早午餐、老宅工業風、手沖單品", lat: 25.0112, lng: 121.4623 },
-      { id: "tw-05", city: "新北市", name: "草店尾事務所", rating: 4.7, reviews: 620, address: "新北市三峽區民權街137號", tags: "三峽老街、自家烘焙、老屋改建", lat: 24.9332, lng: 121.3698 },
       { id: "tw-06", city: "桃園市", name: "只是光影 獨立咖啡廳", rating: 4.5, reviews: 1120, address: "桃園市桃園區新民街19號2樓", tags: "藝文空間、老街二樓、自製甜點", lat: 24.9936, lng: 121.3112 },
       { id: "tw-07", city: "新竹市", name: "墨咖啡 INK COFFEE", rating: 4.4, reviews: 1980, address: "新竹市東區林森路180號", tags: "深夜咖啡、不限時閱讀、自家烘焙", lat: 24.8012, lng: 120.9665 },
       { id: "tw-08", city: "台中市", name: "Hausinc Cafe", rating: 4.5, reviews: 1540, address: "台中市北區忠太西路39號", tags: "自家烘焙、早午餐、明亮空間", lat: 24.1631, lng: 120.6742 },
       { id: "tw-09", city: "台中市", name: "Phase Coffee Roasters", rating: 4.7, reviews: 1380, address: "台中市中區中山路119號", tags: "老宅天井、精品配方豆、肉桂捲", lat: 24.1394, lng: 120.6815 },
-      { id: "tw-10", city: "彰化縣", name: "穩定飛行模式 Stable Fly", rating: 4.6, reviews: 1410, address: "彰化縣彰化市永樂街44巷2號", tags: "四層樓老宅、古著選物、特調咖啡", lat: 24.0785, lng: 120.5412 },
       { id: "tw-11", city: "嘉義市", name: "霜空珈琲", rating: 4.5, reviews: 1750, address: "嘉義市西區國華街132號", tags: "日式侘寂風、點心盤、庭院光影", lat: 23.4795, lng: 120.4468 },
-      { id: "tw-12", city: "嘉義市", name: "木更 Mugeneration", rating: 4.4, reviews: 1290, address: "嘉義市東區成仁街189號", tags: "清水模設計、戚風蛋糕、手沖", lat: 23.4791, lng: 120.4533 },
       { id: "tw-13", city: "台南市", name: "St.1 Cafe' / Work Room 一街咖啡", rating: 4.6, reviews: 1620, address: "台南市永康區大橋一街328號", tags: "台南精品烘焙代表、淺焙手沖", lat: 23.0195, lng: 120.2268 },
-      { id: "tw-14", city: "台南市", name: "Paripari apt.", rating: 4.5, reviews: 1840, address: "台南市中西區忠義路二段158巷9號", tags: "昭和復古風、民宿結合咖啡、布丁", lat: 22.9958, lng: 120.2039 },
       { id: "tw-15", city: "高雄市", name: "路人咖啡 1號店", rating: 4.6, reviews: 1580, address: "高雄市苓雅區四維三路217號", tags: "高CP值精品豆、百元手沖、冠軍烘豆", lat: 22.6175, lng: 120.3065 },
-      { id: "tw-16", city: "高雄市", name: "Girar bar & cafe ジーラー", rating: 4.7, reviews: 890, address: "高雄市鼓山區美術東六街246號", tags: "深夜咖啡、日式昭和布丁、靜謐", lat: 22.6562, lng: 120.2895 },
-      { id: "tw-17", city: "屏東縣", name: "秋林牛乳大王 & 驛前大和咖啡館", rating: 4.4, reviews: 2150, address: "屏東縣屏東市民族路163號", tags: "80年老旅社改建、古蹟建築", lat: 22.6698, lng: 120.4862 },
       { id: "tw-18", city: "宜蘭縣", name: "光宅 238", rating: 4.4, reviews: 1490, address: "宜蘭縣宜蘭市宜中路238號", tags: "老屋庭院、手作戚風、早午餐", lat: 24.7495, lng: 121.7478 },
       { id: "tw-19", city: "花蓮縣", name: "Caffe Fiore 珈琲花", rating: 4.6, reviews: 1320, address: "花蓮縣花蓮市忠孝街79號", tags: "花草老宅、乾燥花、手沖單品", lat: 23.9752, lng: 121.6068 },
       { id: "tw-20", city: "台東縣", name: "薄荷巴黎 Coffee House", rating: 4.6, reviews: 980, address: "台東縣台東市傳廣路234巷11號", tags: "法式鄉村老屋、手工甜點、庭院", lat: 22.7615, lng: 121.1438 }
     ];
 
-    // 2. 讀取與儲存使用者的「打卡、評論與筆記」 (localStorage)
-    const STORAGE_KEY = "taiwan_cafes_user_notes_v1";
-    let userNotes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    // 2. 乾淨的社群狀態（無任何假人名、假留言或假私訊）
+    const STORAGE_KEY = "taiwan_cafe_social_clean_v1";
+    const defaultState = {
+      myName: "訪客",
+      friends: [],     // 例如：[{ id: "f_123", name: "..." }]
+      posts: [],       // 公開打卡與留言
+      messages: {}     // 私訊紀錄
+    };
 
-    function persistNotes() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(userNotes));
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultState;
+    let activeChatFriendId = appState.friends[0]?.id || null;
+
+    document.getElementById("myNameInput").value = appState.myName || "訪客";
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     }
 
-    function toggleVisited(cafeId) {
-      if (!userNotes[cafeId]) {
-        userNotes[cafeId] = { visited: true, myRating: "", mustTry: "", review: "" };
-      } else {
-        userNotes[cafeId].visited = !userNotes[cafeId].visited;
+    function updateMyName(name) {
+      appState.myName = name.trim() || "訪客";
+      saveState();
+      if (!document.getElementById("feedModal").classList.contains("hidden")) {
+        document.getElementById("postAsUserName").textContent = appState.myName;
       }
-      persistNotes();
-      render();
     }
 
-    function openNoteModal(cafeId) {
-      const cafe = cafesData.find(c => c.id === cafeId);
-      if (!cafe) return;
-      const note = userNotes[cafeId] || { visited: false, myRating: "", mustTry: "", review: "" };
-
-      document.getElementById("noteCafeId").value = cafeId;
-      document.getElementById("noteModalCafeName").textContent = `${cafe.city} · ${cafe.name}`;
-      document.getElementById("noteVisitedCheckbox").checked = !!note.visited;
-      document.getElementById("noteMyRating").value = note.myRating || "";
-      document.getElementById("noteMustTry").value = note.mustTry || "";
-      document.getElementById("noteReview").value = note.review || "";
-
-      const modal = document.getElementById("noteModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    function nowTimeStr(short = false) {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      if (short) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    function closeNoteModal() {
-      const modal = document.getElementById("noteModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function saveUserNote() {
-      const cafeId = document.getElementById("noteCafeId").value;
-      const visited = document.getElementById("noteVisitedCheckbox").checked;
-      const myRating = document.getElementById("noteMyRating").value;
-      const mustTry = document.getElementById("noteMustTry").value.trim();
-      const review = document.getElementById("noteReview").value.trim();
-
-      const autoVisited = visited || mustTry !== "" || review !== "" || myRating !== "";
-
-      userNotes[cafeId] = {
-        visited: autoVisited,
-        myRating,
-        mustTry,
-        review
-      };
-      persistNotes();
-      closeNoteModal();
-      render();
-    }
-
-    // 3. 初始化 Leaflet 地圖
+    // 3. 初始化地圖
     const map = L.map('map').setView([23.7, 120.95], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -327,9 +317,7 @@
     let markersLayer = L.layerGroup().addTo(map);
 
     window.addEventListener('load', () => {
-      setTimeout(() => {
-        map.invalidateSize();
-      }, 300);
+      setTimeout(() => map.invalidateSize(), 300);
     });
 
     function resetMapView() {
@@ -341,41 +329,36 @@
       document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // 4. 篩選與渲染邏輯
-    const cityOrder = ["台北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣"];
-
+    // 4. 篩選與主畫面渲染
     function getFilteredCafes() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const city = document.getElementById('cityFilter').value;
-      const visitedFilter = document.getElementById('visitedFilter').value;
       const minRating = parseFloat(document.getElementById('ratingFilter').value);
       const sortBy = document.getElementById('sortFilter').value;
 
       let filtered = cafesData.filter(c => {
-        const note = userNotes[c.id] || {};
-        const isVisited = !!note.visited;
-
+        const cafePosts = appState.posts.filter(p => p.cafeId === c.id);
+        const matchPosts = cafePosts.some(p =>
+          p.content.toLowerCase().includes(keyword) || (p.mustTry && p.mustTry.toLowerCase().includes(keyword))
+        );
         const matchCity = city === "ALL" || c.city === city;
         const matchRating = c.rating >= minRating;
-        const matchVisited =
-          visitedFilter === "ALL" ||
-          (visitedFilter === "VISITED" && isVisited) ||
-          (visitedFilter === "NOT_VISITED" && !isVisited);
-
         const matchKeyword = !keyword ||
           c.name.toLowerCase().includes(keyword) ||
           c.address.toLowerCase().includes(keyword) ||
           (c.tags && c.tags.toLowerCase().includes(keyword)) ||
-          (note.mustTry && note.mustTry.toLowerCase().includes(keyword)) ||
-          (note.review && note.review.toLowerCase().includes(keyword));
-
-        return matchCity && matchRating && matchVisited && matchKeyword;
+          matchPosts;
+        return matchCity && matchRating && matchKeyword;
       });
 
       filtered.sort((a, b) => {
         if (sortBy === "rating_desc") return b.rating - a.rating || b.reviews - a.reviews;
         if (sortBy === "reviews_desc") return b.reviews - a.reviews;
-        if (sortBy === "city_asc") return cityOrder.indexOf(a.city) - cityOrder.indexOf(b.city);
+        if (sortBy === "posts_desc") {
+          const countA = appState.posts.filter(p => p.cafeId === a.id).length;
+          const countB = appState.posts.filter(p => p.cafeId === b.id).length;
+          return countB - countA;
+        }
         return 0;
       });
 
@@ -387,26 +370,20 @@
       const grid = document.getElementById('cafeGrid');
       const emptyState = document.getElementById('emptyState');
 
-      const totalVisited = cafesData.filter(c => userNotes[c.id]?.visited).length;
       document.getElementById('resultCount').textContent = list.length;
-      document.getElementById('visitedCount').textContent = totalVisited;
+      document.getElementById('totalPostsCount').textContent = appState.posts.length;
 
       markersLayer.clearLayers();
       list.forEach(cafe => {
-        if (cafe.lat && cafe.lng) {
-          const note = userNotes[cafe.id] || {};
-          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
-          const marker = L.marker([cafe.lat, cafe.lng]).bindPopup(`
-            <div class="text-sm">
-              <strong class="text-[#3c2415]">${note.visited ? '✅ ' : ''}${cafe.name}</strong><br/>
-              <span class="text-[#d97706] font-bold">★ ${cafe.rating}</span> (${cafe.reviews} 則評論)<br/>
-              ${note.mustTry ? `<span class="text-xs text-emerald-700 font-bold">推薦：${note.mustTry}</span><br/>` : ''}
-              <span class="text-xs text-gray-600">${cafe.address}</span><br/>
-              <a href="${mapsUrl}" target="_blank" class="text-xs text-blue-600 underline mt-1 inline-block">開啟 Google 地圖 &rarr;</a>
-            </div>
-          `);
-          markersLayer.addLayer(marker);
-        }
+        const postCount = appState.posts.filter(p => p.cafeId === cafe.id).length;
+        const marker = L.marker([cafe.lat, cafe.lng]).bindPopup(`
+          <div class="text-xs">
+            <strong class="text-[#3c2415] text-sm">${cafe.name}</strong><br/>
+            <span class="text-[#d97706] font-bold">★ ${cafe.rating}</span> · 社群打卡 ${postCount} 則<br/>
+            <span class="text-gray-600">${cafe.address}</span>
+          </div>
+        `);
+        markersLayer.addLayer(marker);
       });
 
       if (list.length === 0) {
@@ -417,23 +394,17 @@
       emptyState.classList.add('hidden');
 
       grid.innerHTML = list.map(cafe => {
-        const note = userNotes[cafe.id] || {};
-        const isVisited = !!note.visited;
+        const cafePosts = appState.posts.filter(p => p.cafeId === cafe.id);
+        const latestPost = cafePosts[0];
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
 
         return `
-          <article class="cafe-card bg-white rounded-xl p-5 border ${isVisited ? 'border-emerald-400 ring-1 ring-emerald-100' : 'border-[#eadfd3]'} flex flex-col justify-between">
+          <article class="cafe-card bg-white rounded-xl p-5 border border-[#eadfd3] flex flex-col justify-between">
             <div>
               <div class="flex justify-between items-center gap-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f3ebe1] text-[#6f4e37]">
-                    ${cafe.city}
-                  </span>
-                  <button onclick="toggleVisited('${cafe.id}')"
-                    class="text-xs font-bold px-2 py-0.5 rounded-full transition border ${isVisited ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-gray-500 border-gray-300 hover:border-emerald-500 hover:text-emerald-600'}">
-                    ${isVisited ? '✅ 已去過' : '+ 打卡'}
-                  </button>
-                </div>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f3ebe1] text-[#6f4e37]">
+                  ${cafe.city}
+                </span>
                 <div class="flex items-center gap-1 text-sm font-bold text-[#d97706]">
                   <span>★ ${cafe.rating.toFixed(1)}</span>
                   <span class="text-xs font-normal text-[#8c7365]">(${cafe.reviews.toLocaleString()})</span>
@@ -442,54 +413,320 @@
 
               <h3 class="font-bold text-lg text-[#2c221e] mt-2">${cafe.name}</h3>
               <p class="text-xs text-[#6e5a4f] mt-1">📍 ${cafe.address}</p>
-              ${cafe.tags ? `<p class="text-xs text-[#8c7365] mt-2 bg-[#faf7f2] px-2.5 py-1.5 rounded-md">🏷️ ${cafe.tags}</p>` : ''}
+              <p class="text-xs text-[#8c7365] mt-2 bg-[#faf7f2] px-2.5 py-1.5 rounded-md">🏷️ ${cafe.tags}</p>
 
-              ${(note.myRating || note.mustTry || note.review) ? `
-                <div class="mt-3 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
-                  ${note.myRating ? `<div class="font-bold text-emerald-800">我的評分：${'⭐'.repeat(Number(note.myRating))}</div>` : ''}
-                  ${note.mustTry ? `<div class="text-emerald-900"><b>🍰 必吃必喝：</b>${note.mustTry}</div>` : ''}
-                  ${note.review ? `<div class="text-emerald-800"><b>📝 心得：</b>${note.review}</div>` : ''}
+              ${latestPost ? `
+                <div class="mt-3 p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs">
+                  <div class="flex justify-between text-[#6f4e37] font-bold mb-0.5">
+                    <span>👤 ${latestPost.authorName}</span>
+                    <span>${'⭐'.repeat(latestPost.rating)}</span>
+                  </div>
+                  <p class="text-[#2c221e] line-clamp-2">${latestPost.content}</p>
                 </div>
               ` : ''}
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-[#f3ebe1] text-xs font-medium">
-              <div class="flex items-center gap-3">
-                <button onclick="focusCafeOnMap(${cafe.lat}, ${cafe.lng})" class="text-[#6f4e37] hover:text-[#3c2415]">
-                  🗺️ 地圖
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3.5 mt-4 border-t border-[#f3ebe1] text-xs font-medium">
+              <div class="flex items-center gap-2">
+                <button onclick="openFeedModal('${cafe.id}')" class="bg-[#faf7f2] hover:bg-[#eadfd3] text-[#3c2415] border border-[#d6c5b3] px-2.5 py-1.5 rounded-lg font-bold transition">
+                  💬 留言 (${cafePosts.length})
                 </button>
-                <button onclick="openNoteModal('${cafe.id}')" class="text-emerald-700 hover:text-emerald-900 font-bold">
-                  ✍️ 筆記/評論
+                <button onclick="openInviteModal('${cafe.id}')" class="bg-[#d97706] hover:bg-[#b45309] text-white px-2.5 py-1.5 rounded-lg font-bold transition">
+                  📩 一鍵邀請
                 </button>
               </div>
-              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
-                class="bg-[#3c2415] hover:bg-[#593620] text-white px-3 py-1.5 rounded-lg transition">
-                導航 &nearr;
-              </a>
+              <div class="flex items-center gap-2">
+                <button onclick="focusCafeOnMap(${cafe.lat}, ${cafe.lng})" class="text-[#6f4e37] hover:underline">地圖</button>
+                <a href="${mapsUrl}" target="_blank" class="text-[#3c2415] hover:underline">導航 &nearr;</a>
+              </div>
             </div>
           </article>
         `;
       }).join('');
     }
 
-    // 5. 匯出 CSV
+    // 5. 公開評論 / 打卡牆與回覆留言
+    function openFeedModal(cafeId) {
+      const cafe = cafesData.find(c => c.id === cafeId);
+      if (!cafe) return;
+      document.getElementById("feedCafeId").value = cafeId;
+      document.getElementById("feedModalCafeName").textContent = `${cafe.city} · ${cafe.name}`;
+      document.getElementById("postAsUserName").textContent = appState.myName;
+      renderFeedPosts(cafeId);
+
+      const modal = document.getElementById("feedModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeFeedModal() {
+      const modal = document.getElementById("feedModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderFeedPosts(cafeId) {
+      const listEl = document.getElementById("feedPostsList");
+      const cafePosts = appState.posts.filter(p => p.cafeId === cafeId);
+
+      if (cafePosts.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">目前還沒有人打卡，快來搶頭香分享吧！</div>`;
+        return;
+      }
+
+      listEl.innerHTML = cafePosts.map(post => `
+        <div class="border border-[#eadfd3] rounded-xl p-3.5 bg-white space-y-2.5">
+          <div class="flex justify-between items-start">
+            <div class="flex items-center gap-2">
+              <span class="text-base">👤</span>
+              <div>
+                <div class="text-xs font-bold text-[#3c2415]">${post.authorName}</div>
+                <div class="text-[10px] text-gray-400">${post.time}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-[#d97706]">${'⭐'.repeat(post.rating)}</span>
+          </div>
+
+          ${post.mustTry ? `<div class="text-xs bg-amber-50 text-amber-900 px-2 py-1 rounded"><b>🍰 推薦：</b>${post.mustTry}</div>` : ''}
+          <p class="text-xs text-[#2c221e] leading-relaxed">${post.content}</p>
+
+          <div class="pl-3 border-l-2 border-[#eadfd3] space-y-2 pt-1">
+            ${(post.replies || []).map(r => `
+              <div class="text-xs bg-[#faf7f2] p-2 rounded-lg">
+                <span class="font-bold text-[#6f4e37]">${r.authorName}：</span>
+                <span>${r.content}</span>
+                <span class="text-[10px] text-gray-400 ml-1">${r.time}</span>
+              </div>
+            `).join('')}
+
+            <div class="flex gap-1.5 pt-1">
+              <input id="replyInput_${post.id}" type="text" placeholder="回覆這則評論..."
+                onkeypress="if(event.key==='Enter') submitReply('${post.id}', '${cafeId}')"
+                class="flex-1 border border-[#d6c5b3] rounded-lg px-2 py-1 text-xs" />
+              <button onclick="submitReply('${post.id}', '${cafeId}')" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2.5 py-1 rounded-lg">
+                回覆
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function submitPublicPost() {
+      const cafeId = document.getElementById("feedCafeId").value;
+      const rating = Number(document.getElementById("newPostRating").value);
+      const mustTry = document.getElementById("newPostMustTry").value.trim();
+      const content = document.getElementById("newPostContent").value.trim();
+
+      if (!content) return alert("請輸入心得或評論內容喔！");
+
+      appState.posts.unshift({
+        id: "p_" + Date.now(),
+        cafeId,
+        authorName: appState.myName,
+        rating,
+        mustTry,
+        content,
+        time: nowTimeStr(),
+        replies: []
+      });
+
+      document.getElementById("newPostMustTry").value = "";
+      document.getElementById("newPostContent").value = "";
+      saveState();
+      renderFeedPosts(cafeId);
+      render();
+    }
+
+    function submitReply(postId, cafeId) {
+      const input = document.getElementById(`replyInput_${postId}`);
+      const content = input.value.trim();
+      if (!content) return;
+
+      const post = appState.posts.find(p => p.id === postId);
+      if (post) {
+        if (!post.replies) post.replies = [];
+        post.replies.push({
+          id: "r_" + Date.now(),
+          authorName: appState.myName,
+          content,
+          time: nowTimeStr(true)
+        });
+        saveState();
+        renderFeedPosts(cafeId);
+      }
+    }
+
+    // 6. 一鍵邀請好友功能
+    function openInviteModal(cafeId) {
+      const cafe = cafesData.find(c => c.id === cafeId);
+      if (!cafe) return;
+      document.getElementById("inviteCafeId").value = cafeId;
+      document.getElementById("inviteCafeName").textContent = `想去打卡：${cafe.city} · ${cafe.name}`;
+
+      const friendsListEl = document.getElementById("inviteFriendsList");
+      if (appState.friends.length === 0) {
+        friendsListEl.innerHTML = `<div class="text-xs text-gray-500 text-center py-3">尚未新增好友，請先點右上角「👥 好友 / 訊息」加入好友！</div>`;
+      } else {
+        friendsListEl.innerHTML = appState.friends.map(f => `
+          <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-[#eadfd3] cursor-pointer hover:bg-amber-50">
+            <input type="checkbox" value="${f.id}" class="invite-checkbox w-4 h-4 accent-[#d97706]" />
+            <span class="text-sm">👤 <b>${f.name}</b></span>
+          </label>
+        `).join('');
+      }
+
+      const modal = document.getElementById("inviteModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeInviteModal() {
+      const modal = document.getElementById("inviteModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function sendInvites() {
+      const cafeId = document.getElementById("inviteCafeId").value;
+      const cafe = cafesData.find(c => c.id === cafeId);
+      const note = document.getElementById("inviteNote").value.trim();
+      const checked = Array.from(document.querySelectorAll(".invite-checkbox:checked")).map(cb => cb.value);
+
+      if (checked.length === 0) return alert("請至少勾選一位好友！");
+
+      checked.forEach(fid => {
+        if (!appState.messages[fid]) appState.messages[fid] = [];
+        appState.messages[fid].push({
+          from: "me",
+          text: `📩【一鍵邀請打卡】我想約你去「${cafe.name}」（${cafe.city}）！\n備註：${note}`,
+          time: nowTimeStr(true)
+        });
+      });
+
+      saveState();
+      closeInviteModal();
+      activeChatFriendId = checked[0];
+      openSocialModal();
+    }
+
+    // 7. 好友與私訊聊天室
+    function openSocialModal() {
+      document.getElementById("unreadBadge").classList.add("hidden");
+      renderFriendsSidebar();
+      renderChatMessages();
+      const modal = document.getElementById("socialModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeSocialModal() {
+      const modal = document.getElementById("socialModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function addFriend() {
+      const input = document.getElementById("addFriendInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      const newFriend = { id: "f_" + Date.now(), name };
+      appState.friends.push(newFriend);
+      activeChatFriendId = newFriend.id;
+      input.value = "";
+      saveState();
+      renderFriendsSidebar();
+      renderChatMessages();
+    }
+
+    function selectChatFriend(fid) {
+      activeChatFriendId = fid;
+      renderFriendsSidebar();
+      renderChatMessages();
+    }
+
+    function renderFriendsSidebar() {
+      const el = document.getElementById("friendsSidebar");
+      if (appState.friends.length === 0) {
+        el.innerHTML = `<div class="p-3 text-center text-[11px] text-gray-400">目前沒有好友</div>`;
+        return;
+      }
+
+      el.innerHTML = appState.friends.map(f => {
+        const isActive = f.id === activeChatFriendId;
+        return `
+          <button onclick="selectChatFriend('${f.id}')"
+            class="w-full text-left p-3 flex items-center gap-2 text-xs transition ${isActive ? 'bg-[#eadfd3] font-bold text-[#3c2415]' : 'hover:bg-[#f3ebe1]'}">
+            <span class="text-base">👤</span>
+            <span>${f.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderChatMessages() {
+      const header = document.getElementById("chatHeader");
+      const box = document.getElementById("chatMessages");
+      const friend = appState.friends.find(f => f.id === activeChatFriendId);
+
+      if (!friend) {
+        header.textContent = "請先新增好友並從左側選擇對話對象";
+        box.innerHTML = "";
+        return;
+      }
+
+      header.textContent = `👤 與 ${friend.name} 的私訊對話`;
+      const msgs = appState.messages[friend.id] || [];
+
+      if (msgs.length === 0) {
+        box.innerHTML = `<div class="text-center text-xs text-gray-400 py-8">還沒有對話紀錄，打個招呼或約喝咖啡吧！</div>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => `
+        <div class="flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'}">
+          <div class="max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-line shadow-sm ${m.from === 'me' ? 'bg-[#3c2415] text-white' : 'bg-white border border-[#eadfd3] text-[#2c221e]'}">
+            ${m.text}
+          </div>
+          <span class="text-[10px] text-gray-400 mt-0.5">${m.time}</span>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text || !activeChatFriendId) return;
+
+      if (!appState.messages[activeChatFriendId]) appState.messages[activeChatFriendId] = [];
+      appState.messages[activeChatFriendId].push({
+        from: "me",
+        text,
+        time: nowTimeStr(true)
+      });
+
+      input.value = "";
+      saveState();
+      renderChatMessages();
+    }
+
+    // 8. 匯出 CSV
     function exportCSV() {
       const list = getFilteredCafes();
       if (!list.length) return alert("目前沒有可匯出的資料");
 
-      const headers = ["縣市", "店名", "Google評分", "評論數", "地址", "已造訪", "我的評分", "必吃必喝筆記", "個人評論"];
+      const headers = ["縣市", "店名", "Google評分", "Google評論數", "社群打卡數", "地址"];
       const rows = list.map(c => {
-        const note = userNotes[c.id] || {};
+        const postCount = appState.posts.filter(p => p.cafeId === c.id).length;
         return [
           c.city,
           `"${c.name.replace(/"/g, '""')}"`,
           c.rating,
           c.reviews,
-          `"${c.address.replace(/"/g, '""')}"`,
-          note.visited ? "是" : "否",
-          note.myRating || "",
-          `"${(note.mustTry || "").replace(/"/g, '""')}"`,
-          `"${(note.review || "").replace(/"/g, '""')}"`
+          postCount,
+          `"${c.address.replace(/"/g, '""')}"`
         ];
       });
 
@@ -498,96 +735,20 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `taiwan_cafes_3.5plus_notes_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `taiwan_cafes_social_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    // 6. 串接 Google Places API (New)
-    function openApiModal() {
-      document.getElementById('apiModal').classList.remove('hidden');
-      document.getElementById('apiModal').classList.add('flex');
-    }
-    function closeApiModal() {
-      document.getElementById('apiModal').classList.add('hidden');
-      document.getElementById('apiModal').classList.remove('flex');
-    }
-
-    async function fetchFromGoogleAPI() {
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
-      const targetCity = document.getElementById('apiTargetCity').value;
-      const statusEl = document.getElementById('apiStatus');
-
-      if (!apiKey) {
-        statusEl.textContent = "⚠️ 請先輸入有效的 Google API Key";
-        return;
-      }
-
-      statusEl.textContent = `⏳ 正在抓取「${targetCity}」3.5 星以上咖啡廳...`;
-
-      try {
-        const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": apiKey,
-            "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.location"
-          },
-          body: JSON.stringify({
-            textQuery: `${targetCity} 咖啡廳`,
-            includedType: "cafe",
-            minRating: 3.5,
-            languageCode: "zh-TW",
-            pageSize: 20
-          })
-        });
-
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error?.message || `HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-        const places = data.places || [];
-        let addedCount = 0;
-
-        places.forEach(p => {
-          if (!cafesData.some(existing => existing.id === p.id)) {
-            cafesData.unshift({
-              id: p.id,
-              city: targetCity,
-              name: p.displayName?.text || "未命名咖啡廳",
-              rating: p.rating || 3.5,
-              reviews: p.userRatingCount || 0,
-              address: p.formattedAddress || "",
-              tags: "Google Places API 即時載入",
-              lat: p.location?.latitude || 23.7,
-              lng: p.location?.longitude || 120.95
-            });
-            addedCount++;
-          }
-        });
-
-        statusEl.textContent = `✅ 成功載入 ${addedCount} 間「${targetCity}」3.5星以上咖啡廳！`;
-        document.getElementById('cityFilter').value = targetCity;
-        render();
-        setTimeout(closeApiModal, 1200);
-      } catch (error) {
-        statusEl.textContent = `❌ 抓取失敗：${error.message}`;
-      }
-    }
-
-    // 綁定事件監聽
+    // 綁定篩選事件
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('cityFilter').addEventListener('change', render);
-    document.getElementById('visitedFilter').addEventListener('change', render);
     document.getElementById('sortFilter').addEventListener('change', render);
     document.getElementById('ratingFilter').addEventListener('input', (e) => {
       document.getElementById('ratingVal').textContent = parseFloat(e.target.value).toFixed(1);
       render();
     });
 
-    // 初始渲染
     render();
   </script>
 </body>

@@ -44,14 +44,18 @@
           <span>☕</span> 全台灣 3.5★+ 咖啡廳社群地圖
         </h1>
         <p class="text-[11px] text-[#d6c5b3]">
-          公開打卡評論・留言互動・加好友私訊・一鍵揪團喝咖啡
+          公開打卡評論・留言互動・好友邀請確認・換頭貼・即時私訊
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 自由設定目前使用者的暱稱 -->
-        <div class="flex items-center gap-1.5 bg-[#52321e] px-2.5 py-1.5 rounded-lg text-xs">
-          <span>👤 我的暱稱：</span>
+        <!-- 頭貼與暱稱設定 -->
+        <div class="flex items-center gap-2 bg-[#52321e] px-2.5 py-1.5 rounded-lg text-xs">
+          <button onclick="openAvatarModal()" title="點擊更換頭貼"
+            class="w-7 h-7 rounded-full bg-[#3c2415] border border-[#d6c5b3] overflow-hidden flex items-center justify-center hover:ring-2 hover:ring-[#d97706] transition shrink-0">
+            <span id="headerAvatarDisplay" class="text-sm">☕</span>
+          </button>
+          <span>暱稱：</span>
           <input id="myNameInput" type="text" placeholder="請輸入暱稱" onchange="updateMyName(this.value)"
             class="bg-[#3c2415] text-white rounded px-2 py-0.5 w-24 border border-[#855e42] focus:outline-none text-xs" />
         </div>
@@ -137,6 +141,29 @@
     </section>
   </main>
 
+  <!-- 0. 更換頭貼彈窗 -->
+  <div id="avatarModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b border-[#eadfd3] pb-2">
+        <h3 class="font-bold text-base text-[#3c2415]">🖼️ 更換我的頭貼</h3>
+        <button onclick="closeAvatarModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold text-[#6f4e37] mb-2">選擇內建圖示：</div>
+        <div class="grid grid-cols-6 gap-2" id="emojiAvatarGrid">
+          <!-- JS 動態產生 -->
+        </div>
+      </div>
+
+      <div class="border-t border-[#eadfd3] pt-3">
+        <label class="block text-xs font-bold text-[#6f4e37] mb-1.5">或是上傳照片：</label>
+        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarUpload(event)"
+          class="text-xs w-full text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#faf7f2] file:text-[#3c2415] hover:file:bg-[#eadfd3]" />
+      </div>
+    </div>
+  </div>
+
   <!-- 1. 公開評論 / 打卡牆彈窗 -->
   <div id="feedModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
@@ -151,8 +178,9 @@
       <div class="p-4 overflow-y-auto space-y-4 flex-1">
         <!-- 我要發文表單 -->
         <div class="bg-[#faf7f2] p-3.5 rounded-xl border border-[#eadfd3] space-y-2.5">
-          <div class="text-xs font-bold text-[#3c2415]">
-            ✍️ 以「<span id="postAsUserName"></span>」身分打卡發文
+          <div class="flex items-center gap-2 text-xs font-bold text-[#3c2415]">
+            <span id="postFormAvatar" class="w-6 h-6 rounded-full bg-white border border-[#d6c5b3] overflow-hidden flex items-center justify-center"></span>
+            <span>以「<span id="postAsUserName"></span>」身分打卡發文</span>
           </div>
           <input type="hidden" id="feedCafeId" />
           <div class="grid grid-cols-2 gap-2">
@@ -173,7 +201,6 @@
           </div>
         </div>
 
-        <!-- 大家留言列表 -->
         <div id="feedPostsList" class="space-y-3"></div>
       </div>
     </div>
@@ -213,36 +240,49 @@
 
   <!-- 3. 好友與私訊聊天室彈窗 -->
   <div id="socialModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-xl max-w-3xl w-full h-[540px] flex flex-col shadow-xl overflow-hidden">
+    <div class="bg-white rounded-xl max-w-3xl w-full h-[560px] flex flex-col shadow-xl overflow-hidden">
       <div class="p-3.5 border-b border-[#eadfd3] flex justify-between items-center bg-[#3c2415] text-white">
-        <h3 class="font-bold text-base">👥 好友清單與即時私訊</h3>
+        <h3 class="font-bold text-base">👥 好友確認與即時私訊</h3>
         <button onclick="closeSocialModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
       <div class="flex flex-1 overflow-hidden">
-        <!-- 左側：好友列表與加好友 -->
-        <div class="w-1/3 border-r border-[#eadfd3] bg-[#faf7f2] flex flex-col">
+        <!-- 左側：送出好友邀請 / 待確認 / 已成為好友 -->
+        <div class="w-2/5 border-r border-[#eadfd3] bg-[#faf7f2] flex flex-col">
           <div class="p-2.5 border-b border-[#eadfd3] space-y-1.5">
-            <label class="block text-[11px] font-bold text-[#6f4e37]">➕ 新增好友（輸入暱稱）</label>
+            <label class="block text-[11px] font-bold text-[#6f4e37]">➕ 送出好友邀請（需對方確認）</label>
             <div class="flex gap-1">
-              <input id="addFriendInput" type="text" placeholder="輸入好友暱稱" onkeypress="if(event.key==='Enter') addFriend()"
+              <input id="addFriendInput" type="text" placeholder="輸入對方暱稱" onkeypress="if(event.key==='Enter') sendFriendRequest()"
                 class="w-full border border-[#d6c5b3] rounded px-2 py-1 text-xs bg-white" />
-              <button onclick="addFriend()" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2 rounded shrink-0">加入</button>
+              <button onclick="sendFriendRequest()" class="bg-[#6f4e37] hover:bg-[#3c2415] text-white text-xs px-2.5 rounded shrink-0">
+                邀請
+              </button>
             </div>
           </div>
-          <div id="friendsSidebar" class="flex-1 overflow-y-auto divide-y divide-[#eadfd3]"></div>
+
+          <div class="flex-1 overflow-y-auto">
+            <!-- 待確認好友邀請 -->
+            <div id="pendingRequestsSection" class="p-2 border-b border-[#eadfd3] bg-amber-50/60 hidden">
+              <div class="text-[10px] font-bold text-amber-800 mb-1.5">⏳ 待對方確認的好友邀請</div>
+              <div id="pendingRequestsList" class="space-y-1.5"></div>
+            </div>
+
+            <!-- 正式好友列表 -->
+            <div class="p-2 pb-1 text-[10px] font-bold text-[#6f4e37]">✅ 已成為好友</div>
+            <div id="friendsSidebar" class="divide-y divide-[#eadfd3]"></div>
+          </div>
         </div>
 
         <!-- 右側：聊天視窗 -->
-        <div class="w-2/3 flex flex-col bg-white">
-          <div id="chatHeader" class="p-3 border-b border-[#eadfd3] text-sm font-bold text-[#3c2415] bg-gray-50">
-            請先新增好友並從左側選擇對話對象
+        <div class="w-3/5 flex flex-col bg-white">
+          <div id="chatHeader" class="p-3 border-b border-[#eadfd3] text-sm font-bold text-[#3c2415] bg-gray-50 flex items-center gap-2">
+            請先新增好友並確認後開始聊天
           </div>
           <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#fdfbf7]"></div>
           <div class="p-3 border-t border-[#eadfd3] flex gap-2 bg-white">
             <input id="chatInput" type="text" placeholder="輸入訊息..." onkeypress="if(event.key==='Enter') sendMessage()"
               class="flex-1 border border-[#d6c5b3] rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#6f4e37]" />
-            <button onclick="sendMessage()" class="bg-[#3c2415] hover:bg-[#593620] text-white text-xs px-4 py-2 rounded-lg font-medium">
+            <button onclick="sendMessage()" class="bg-[#3c2415] hover:bg-[#593620] text-white text-xs px-4 py-2 rounded-lg font-medium shrink-0">
               傳送
             </button>
           </div>
@@ -275,22 +315,42 @@
       { id: "tw-20", city: "台東縣", name: "薄荷巴黎 Coffee House", rating: 4.6, reviews: 980, address: "台東縣台東市傳廣路234巷11號", tags: "法式鄉村老屋、手工甜點、庭院", lat: 22.7615, lng: 121.1438 }
     ];
 
-    // 2. 乾淨的社群狀態（無任何假人名、假留言或假私訊）
-    const STORAGE_KEY = "taiwan_cafe_social_clean_v1";
+    // 2. 狀態管理（無預設假人名/假留言）
+    const STORAGE_KEY = "taiwan_cafe_social_v3";
     const defaultState = {
       myName: "訪客",
-      friends: [],     // 例如：[{ id: "f_123", name: "..." }]
-      posts: [],       // 公開打卡與留言
-      messages: {}     // 私訊紀錄
+      myAvatar: "☕",         // 可以是 Emoji 或 Base64 圖片網址
+      pendingFriends: [],     // 待確認好友邀請: [{ id, name }]
+      friends: [],            // 已確認好友: [{ id, name }]
+      posts: [],              // 公開打卡留言
+      messages: {}            // 私訊紀錄: { [friendId]: [{ from, text, time }] }
     };
 
     let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultState;
-    let activeChatFriendId = appState.friends[0]?.id || null;
+    if (!appState.pendingFriends) appState.pendingFriends = [];
+    if (!appState.myAvatar) appState.myAvatar = "☕";
 
-    document.getElementById("myNameInput").value = appState.myName || "訪客";
+    let activeChatFriendId = appState.friends[0]?.id || null;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function renderAvatarHTML(avatar, sizeClass = "w-6 h-6 text-sm") {
+      if (avatar && avatar.startsWith("data:image")) {
+        return `<img src="${avatar}" class="${sizeClass} rounded-full object-cover inline-block" alt="avatar" />`;
+      }
+      return `<span class="inline-flex items-center justify-center ${sizeClass}">${avatar || "👤"}</span>`;
+    }
+
+    function refreshHeaderProfile() {
+      document.getElementById("myNameInput").value = appState.myName || "訪客";
+      const display = document.getElementById("headerAvatarDisplay");
+      if (appState.myAvatar && appState.myAvatar.startsWith("data:image")) {
+        display.innerHTML = `<img src="${appState.myAvatar}" class="w-full h-full object-cover" />`;
+      } else {
+        display.textContent = appState.myAvatar || "☕";
+      }
     }
 
     function updateMyName(name) {
@@ -308,7 +368,50 @@
       return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // 3. 初始化地圖
+    // 3. 更換頭貼功能
+    const emojiOptions = ["☕", "🧋", "🍰", "🥐", "🐱", "🐶", "🦊", "🐻", "🐼", "🧑‍💻", "👩‍🎨", "😎"];
+    function openAvatarModal() {
+      const grid = document.getElementById("emojiAvatarGrid");
+      grid.innerHTML = emojiOptions.map(em => `
+        <button onclick="selectEmojiAvatar('${em}')"
+          class="text-2xl p-1.5 rounded-lg border ${appState.myAvatar === em ? 'border-[#d97706] bg-amber-50' : 'border-[#eadfd3] hover:bg-[#faf7f2]'}">
+          ${em}
+        </button>
+      `).join('');
+      const modal = document.getElementById("avatarModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAvatarModal() {
+      const modal = document.getElementById("avatarModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function selectEmojiAvatar(em) {
+      appState.myAvatar = em;
+      saveState();
+      refreshHeaderProfile();
+      closeAvatarModal();
+      render();
+    }
+
+    function handleAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        appState.myAvatar = e.target.result;
+        saveState();
+        refreshHeaderProfile();
+        closeAvatarModal();
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 4. 初始化地圖
     const map = L.map('map').setView([23.7, 120.95], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -329,7 +432,7 @@
       document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // 4. 篩選與主畫面渲染
+    // 5. 篩選與主畫面渲染
     function getFilteredCafes() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const city = document.getElementById('cityFilter').value;
@@ -417,8 +520,8 @@
 
               ${latestPost ? `
                 <div class="mt-3 p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs">
-                  <div class="flex justify-between text-[#6f4e37] font-bold mb-0.5">
-                    <span>👤 ${latestPost.authorName}</span>
+                  <div class="flex justify-between items-center text-[#6f4e37] font-bold mb-0.5">
+                    <span class="flex items-center gap-1">${renderAvatarHTML(latestPost.authorAvatar, "w-4 h-4 text-xs")} ${latestPost.authorName}</span>
                     <span>${'⭐'.repeat(latestPost.rating)}</span>
                   </div>
                   <p class="text-[#2c221e] line-clamp-2">${latestPost.content}</p>
@@ -445,13 +548,14 @@
       }).join('');
     }
 
-    // 5. 公開評論 / 打卡牆與回覆留言
+    // 6. 公開評論 / 打卡牆與回覆留言
     function openFeedModal(cafeId) {
       const cafe = cafesData.find(c => c.id === cafeId);
       if (!cafe) return;
       document.getElementById("feedCafeId").value = cafeId;
       document.getElementById("feedModalCafeName").textContent = `${cafe.city} · ${cafe.name}`;
       document.getElementById("postAsUserName").textContent = appState.myName;
+      document.getElementById("postFormAvatar").innerHTML = renderAvatarHTML(appState.myAvatar, "w-6 h-6 text-sm");
       renderFeedPosts(cafeId);
 
       const modal = document.getElementById("feedModal");
@@ -478,7 +582,9 @@
         <div class="border border-[#eadfd3] rounded-xl p-3.5 bg-white space-y-2.5">
           <div class="flex justify-between items-start">
             <div class="flex items-center gap-2">
-              <span class="text-base">👤</span>
+              <div class="w-8 h-8 rounded-full bg-[#faf7f2] border border-[#eadfd3] overflow-hidden flex items-center justify-center">
+                ${renderAvatarHTML(post.authorAvatar, "w-8 h-8 text-base")}
+              </div>
               <div>
                 <div class="text-xs font-bold text-[#3c2415]">${post.authorName}</div>
                 <div class="text-[10px] text-gray-400">${post.time}</div>
@@ -492,10 +598,13 @@
 
           <div class="pl-3 border-l-2 border-[#eadfd3] space-y-2 pt-1">
             ${(post.replies || []).map(r => `
-              <div class="text-xs bg-[#faf7f2] p-2 rounded-lg">
-                <span class="font-bold text-[#6f4e37]">${r.authorName}：</span>
-                <span>${r.content}</span>
-                <span class="text-[10px] text-gray-400 ml-1">${r.time}</span>
+              <div class="text-xs bg-[#faf7f2] p-2 rounded-lg flex items-start gap-1.5">
+                <div class="shrink-0 mt-0.5">${renderAvatarHTML(r.authorAvatar, "w-4 h-4 text-xs")}</div>
+                <div>
+                  <span class="font-bold text-[#6f4e37]">${r.authorName}：</span>
+                  <span>${r.content}</span>
+                  <span class="text-[10px] text-gray-400 ml-1">${r.time}</span>
+                </div>
               </div>
             `).join('')}
 
@@ -524,6 +633,7 @@
         id: "p_" + Date.now(),
         cafeId,
         authorName: appState.myName,
+        authorAvatar: appState.myAvatar,
         rating,
         mustTry,
         content,
@@ -549,6 +659,7 @@
         post.replies.push({
           id: "r_" + Date.now(),
           authorName: appState.myName,
+          authorAvatar: appState.myAvatar,
           content,
           time: nowTimeStr(true)
         });
@@ -557,7 +668,7 @@
       }
     }
 
-    // 6. 一鍵邀請好友功能
+    // 7. 一鍵邀請好友功能（僅限已確認成為好友的名單）
     function openInviteModal(cafeId) {
       const cafe = cafesData.find(c => c.id === cafeId);
       if (!cafe) return;
@@ -566,7 +677,7 @@
 
       const friendsListEl = document.getElementById("inviteFriendsList");
       if (appState.friends.length === 0) {
-        friendsListEl.innerHTML = `<div class="text-xs text-gray-500 text-center py-3">尚未新增好友，請先點右上角「👥 好友 / 訊息」加入好友！</div>`;
+        friendsListEl.innerHTML = `<div class="text-xs text-gray-500 text-center py-3">尚未有已確認的好友，請先到右上角「👥 好友 / 訊息」新增並確認好友！</div>`;
       } else {
         friendsListEl.innerHTML = appState.friends.map(f => `
           <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-[#eadfd3] cursor-pointer hover:bg-amber-50">
@@ -610,10 +721,10 @@
       openSocialModal();
     }
 
-    // 7. 好友與私訊聊天室
+    // 8. 好友邀請確認與即時私訊聊天室
     function openSocialModal() {
       document.getElementById("unreadBadge").classList.add("hidden");
-      renderFriendsSidebar();
+      renderSocialLists();
       renderChatMessages();
       const modal = document.getElementById("socialModal");
       modal.classList.remove("hidden");
@@ -626,31 +737,80 @@
       modal.classList.remove("flex");
     }
 
-    function addFriend() {
+    // 送出好友邀請（需等待對方確認）
+    function sendFriendRequest() {
       const input = document.getElementById("addFriendInput");
       const name = input.value.trim();
       if (!name) return;
 
-      const newFriend = { id: "f_" + Date.now(), name };
-      appState.friends.push(newFriend);
-      activeChatFriendId = newFriend.id;
+      const req = { id: "f_" + Date.now(), name };
+      appState.pendingFriends.push(req);
       input.value = "";
       saveState();
-      renderFriendsSidebar();
+      renderSocialLists();
+    }
+
+    // 對方接受好友邀請
+    function acceptFriendRequest(reqId) {
+      const idx = appState.pendingFriends.findIndex(f => f.id === reqId);
+      if (idx === -1) return;
+      const friend = appState.pendingFriends.splice(idx, 1)[0];
+      appState.friends.push(friend);
+      if (!appState.messages[friend.id]) {
+        appState.messages[friend.id] = [];
+      }
+      activeChatFriendId = friend.id;
+      saveState();
+      renderSocialLists();
       renderChatMessages();
+    }
+
+    // 取消 / 拒絕好友邀請
+    function rejectFriendRequest(reqId) {
+      appState.pendingFriends = appState.pendingFriends.filter(f => f.id !== reqId);
+      saveState();
+      renderSocialLists();
     }
 
     function selectChatFriend(fid) {
       activeChatFriendId = fid;
-      renderFriendsSidebar();
+      renderSocialLists();
       renderChatMessages();
     }
 
-    function renderFriendsSidebar() {
+    function renderSocialLists() {
+      // 渲染待確認邀請
+      const pendingSec = document.getElementById("pendingRequestsSection");
+      const pendingList = document.getElementById("pendingRequestsList");
+
+      if (appState.pendingFriends.length === 0) {
+        pendingSec.classList.add("hidden");
+      } else {
+        pendingSec.classList.remove("hidden");
+        pendingList.innerHTML = appState.pendingFriends.map(f => `
+          <div class="bg-white border border-amber-200 rounded-lg p-2 text-xs space-y-1.5">
+            <div class="font-bold text-[#3c2415]">👤 ${f.name}</div>
+            <div class="flex gap-1">
+              <button onclick="acceptFriendRequest('${f.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1 rounded text-[10px] font-bold">
+                ✅ 模擬對方接受
+              </button>
+              <button onclick="rejectFriendRequest('${f.id}')" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded text-[10px]">
+                取消
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 渲染已確認好友
       const el = document.getElementById("friendsSidebar");
       if (appState.friends.length === 0) {
-        el.innerHTML = `<div class="p-3 text-center text-[11px] text-gray-400">目前沒有好友</div>`;
+        el.innerHTML = `<div class="p-3 text-center text-[11px] text-gray-400">尚無已確認的好友</div>`;
         return;
+      }
+
+      if (!appState.friends.some(f => f.id === activeChatFriendId)) {
+        activeChatFriendId = appState.friends[0].id;
       }
 
       el.innerHTML = appState.friends.map(f => {
@@ -671,36 +831,48 @@
       const friend = appState.friends.find(f => f.id === activeChatFriendId);
 
       if (!friend) {
-        header.textContent = "請先新增好友並從左側選擇對話對象";
-        box.innerHTML = "";
+        header.innerHTML = "請先新增好友並確認後開始聊天";
+        box.innerHTML = `<div class="text-center text-xs text-gray-400 py-10">目前沒有選中的好友對話</div>`;
         return;
       }
 
-      header.textContent = `👤 與 ${friend.name} 的私訊對話`;
+      header.innerHTML = `<span>👤 與 ${friend.name} 的私訊對話</span>`;
       const msgs = appState.messages[friend.id] || [];
 
       if (msgs.length === 0) {
-        box.innerHTML = `<div class="text-center text-xs text-gray-400 py-8">還沒有對話紀錄，打個招呼或約喝咖啡吧！</div>`;
+        box.innerHTML = `<div class="text-center text-xs text-gray-400 py-8">已經成為好友囉！打個招呼或約喝咖啡吧 ☕</div>`;
         return;
       }
 
       box.innerHTML = msgs.map(m => `
-        <div class="flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'}">
-          <div class="max-w-[80%] px-3 py-2 rounded-xl text-xs whitespace-pre-line shadow-sm ${m.from === 'me' ? 'bg-[#3c2415] text-white' : 'bg-white border border-[#eadfd3] text-[#2c221e]'}">
-            ${m.text}
+        <div class="flex items-end gap-1.5 ${m.from === 'me' ? 'justify-end' : 'justify-start'}">
+          <div class="flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'} max-w-[80%]">
+            <div class="px-3 py-2 rounded-xl text-xs whitespace-pre-line shadow-sm ${m.from === 'me' ? 'bg-[#3c2415] text-white' : 'bg-white border border-[#eadfd3] text-[#2c221e]'}">
+              ${m.text}
+            </div>
+            <span class="text-[10px] text-gray-400 mt-0.5">${m.time}</span>
           </div>
-          <span class="text-[10px] text-gray-400 mt-0.5">${m.time}</span>
+          ${m.from === 'me' ? `<div class="w-6 h-6 rounded-full bg-[#faf7f2] border border-[#eadfd3] overflow-hidden flex items-center justify-center shrink-0 mb-3">${renderAvatarHTML(appState.myAvatar, "w-6 h-6 text-xs")}</div>` : ''}
         </div>
       `).join('');
+
       box.scrollTop = box.scrollHeight;
     }
 
     function sendMessage() {
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
-      if (!text || !activeChatFriendId) return;
+      if (!text) return;
 
-      if (!appState.messages[activeChatFriendId]) appState.messages[activeChatFriendId] = [];
+      if (!activeChatFriendId || !appState.friends.some(f => f.id === activeChatFriendId)) {
+        alert("請先從左側新增並確認一位好友，才能傳送訊息喔！");
+        return;
+      }
+
+      if (!appState.messages[activeChatFriendId]) {
+        appState.messages[activeChatFriendId] = [];
+      }
+
       appState.messages[activeChatFriendId].push({
         from: "me",
         text,
@@ -712,7 +884,7 @@
       renderChatMessages();
     }
 
-    // 8. 匯出 CSV
+    // 9. 匯出 CSV
     function exportCSV() {
       const list = getFilteredCafes();
       if (!list.length) return alert("目前沒有可匯出的資料");
@@ -749,6 +921,8 @@
       render();
     });
 
+    // 初始化
+    refreshHeaderProfile();
     render();
   </script>
 </body>

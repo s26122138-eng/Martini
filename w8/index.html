@@ -42,14 +42,15 @@
       <div>
         <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
           <span>☕</span> 全台灣 3.5★+ 咖啡廳社群地圖
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-600 font-normal">🟢 跨分頁即時同步</span>
         </h1>
         <p class="text-[11px] text-[#d6c5b3]">
-          地圖探索・星等篩選・公開打卡評論・留言互動・更換頭貼
+          地圖探索・星等篩選・公開打卡評論・留言即時同步・更換頭貼
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 頭貼與暱稱設定 -->
+        <!-- 頭貼與暱稱設定（每個分頁獨立） -->
         <div class="flex items-center gap-2 bg-[#52321e] px-2.5 py-1.5 rounded-lg text-xs">
           <button onclick="openAvatarModal()" title="點擊更換頭貼"
             class="w-7 h-7 rounded-full bg-[#3c2415] border border-[#d6c5b3] overflow-hidden flex items-center justify-center hover:ring-2 hover:ring-[#d97706] transition shrink-0">
@@ -222,25 +223,47 @@
       { id: "tw-20", city: "台東縣", name: "薄荷巴黎 Coffee House", rating: 4.6, reviews: 980, address: "台東縣台東市傳廣路234巷11號", tags: "法式鄉村老屋、手工甜點、庭院", lat: 22.7615, lng: 121.1438 }
     ];
 
-    // 2. 狀態管理
-    const STORAGE_KEY = "taiwan_cafe_simple_v1";
-    const defaultState = {
-      myName: "訪客",
-      myAvatar: "☕",
-      posts: []
-    };
+    // 2. 狀態管理：留言跨分頁共用（localStorage），暱稱頭貼各分頁獨立（sessionStorage）
+    const STORAGE_KEY = "taiwan_cafe_simple_v2";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("taiwan_cafe_posts_sync") : null;
 
-    let appState;
-    try {
-      appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultState;
-    } catch (e) {
-      appState = defaultState;
+    let myName = sessionStorage.getItem("cafe_tab_name") || "訪客";
+    let myAvatar = sessionStorage.getItem("cafe_tab_avatar") || "☕";
+
+    function loadPosts() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
     }
-    if (!Array.isArray(appState.posts)) appState.posts = [];
-    if (!appState.myAvatar) appState.myAvatar = "☕";
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    let postsData = loadPosts();
+
+    function savePostsAndNotify() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(postsData));
+      if (channel) channel.postMessage({ type: "posts_updated" });
+    }
+
+    function syncFromOtherTab() {
+      postsData = loadPosts();
+      render();
+      const feedModal = document.getElementById("feedModal");
+      if (!feedModal.classList.contains("hidden")) {
+        const openCafeId = document.getElementById("feedCafeId").value;
+        if (openCafeId) renderFeedPosts(openCafeId);
+      }
+    }
+
+    // 雙重跨分頁即時監聽（storage + BroadcastChannel）
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) syncFromOtherTab();
+    });
+    if (channel) {
+      channel.onmessage = (e) => {
+        if (e.data && e.data.type === "posts_updated") syncFromOtherTab();
+      };
     }
 
     function escapeHTML(str) {
@@ -257,20 +280,20 @@
     }
 
     function refreshHeaderProfile() {
-      document.getElementById("myNameInput").value = appState.myName || "訪客";
+      document.getElementById("myNameInput").value = myName;
       const display = document.getElementById("headerAvatarDisplay");
-      if (appState.myAvatar && appState.myAvatar.startsWith("data:image")) {
-        display.innerHTML = `<img src="${appState.myAvatar}" class="w-full h-full object-cover" />`;
+      if (myAvatar && myAvatar.startsWith("data:image")) {
+        display.innerHTML = `<img src="${myAvatar}" class="w-full h-full object-cover" />`;
       } else {
-        display.textContent = appState.myAvatar || "☕";
+        display.textContent = myAvatar;
       }
     }
 
     function updateMyName(name) {
-      appState.myName = name.trim() || "訪客";
-      saveState();
+      myName = name.trim() || "訪客";
+      sessionStorage.setItem("cafe_tab_name", myName);
       if (!document.getElementById("feedModal").classList.contains("hidden")) {
-        document.getElementById("postAsUserName").textContent = appState.myName;
+        document.getElementById("postAsUserName").textContent = myName;
       }
     }
 
@@ -287,7 +310,7 @@
       const grid = document.getElementById("emojiAvatarGrid");
       grid.innerHTML = emojiOptions.map(em => `
         <button onclick="selectEmojiAvatar('${em}')"
-          class="text-2xl p-1.5 rounded-lg border ${appState.myAvatar === em ? 'border-[#d97706] bg-amber-50' : 'border-[#eadfd3] hover:bg-[#faf7f2]'}">
+          class="text-2xl p-1.5 rounded-lg border ${myAvatar === em ? 'border-[#d97706] bg-amber-50' : 'border-[#eadfd3] hover:bg-[#faf7f2]'}">
           ${em}
         </button>
       `).join('');
@@ -303,11 +326,13 @@
     }
 
     function selectEmojiAvatar(em) {
-      appState.myAvatar = em;
-      saveState();
+      myAvatar = em;
+      sessionStorage.setItem("cafe_tab_avatar", myAvatar);
       refreshHeaderProfile();
       closeAvatarModal();
-      render();
+      if (!document.getElementById("feedModal").classList.contains("hidden")) {
+        document.getElementById("postFormAvatar").innerHTML = renderAvatarHTML(myAvatar, "w-6 h-6 text-sm");
+      }
     }
 
     function handleAvatarUpload(event) {
@@ -321,11 +346,13 @@
           canvas.width = 128;
           canvas.height = 128;
           canvas.getContext("2d").drawImage(img, 0, 0, 128, 128);
-          appState.myAvatar = canvas.toDataURL("image/jpeg", 0.75);
-          saveState();
+          myAvatar = canvas.toDataURL("image/jpeg", 0.75);
+          sessionStorage.setItem("cafe_tab_avatar", myAvatar);
           refreshHeaderProfile();
           closeAvatarModal();
-          render();
+          if (!document.getElementById("feedModal").classList.contains("hidden")) {
+            document.getElementById("postFormAvatar").innerHTML = renderAvatarHTML(myAvatar, "w-6 h-6 text-sm");
+          }
         };
         img.src = e.target.result;
       };
@@ -361,7 +388,7 @@
       const sortBy = document.getElementById('sortFilter').value;
 
       let filtered = cafesData.filter(c => {
-        const cafePosts = appState.posts.filter(p => p.cafeId === c.id);
+        const cafePosts = postsData.filter(p => p.cafeId === c.id);
         const matchPosts = cafePosts.some(p =>
           (p.content || "").toLowerCase().includes(keyword) || (p.mustTry || "").toLowerCase().includes(keyword)
         );
@@ -379,7 +406,7 @@
         if (sortBy === "rating_desc") return b.rating - a.rating || b.reviews - a.reviews;
         if (sortBy === "reviews_desc") return b.reviews - a.reviews;
         if (sortBy === "posts_desc") {
-          return appState.posts.filter(p => p.cafeId === b.id).length - appState.posts.filter(p => p.cafeId === a.id).length;
+          return postsData.filter(p => p.cafeId === b.id).length - postsData.filter(p => p.cafeId === a.id).length;
         }
         return 0;
       });
@@ -393,11 +420,11 @@
       const emptyState = document.getElementById('emptyState');
 
       document.getElementById('resultCount').textContent = list.length;
-      document.getElementById('totalPostsCount').textContent = appState.posts.length;
+      document.getElementById('totalPostsCount').textContent = postsData.length;
 
       markersLayer.clearLayers();
       list.forEach(cafe => {
-        const postCount = appState.posts.filter(p => p.cafeId === cafe.id).length;
+        const postCount = postsData.filter(p => p.cafeId === cafe.id).length;
         L.marker([cafe.lat, cafe.lng]).bindPopup(`
           <div class="text-xs">
             <strong class="text-[#3c2415] text-sm">${cafe.name}</strong><br/>
@@ -415,7 +442,7 @@
       emptyState.classList.add('hidden');
 
       grid.innerHTML = list.map(cafe => {
-        const cafePosts = appState.posts.filter(p => p.cafeId === cafe.id);
+        const cafePosts = postsData.filter(p => p.cafeId === cafe.id);
         const latestPost = cafePosts[0];
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.name + ' ' + cafe.address)}`;
 
@@ -467,8 +494,8 @@
       if (!cafe) return;
       document.getElementById("feedCafeId").value = cafeId;
       document.getElementById("feedModalCafeName").textContent = `${cafe.city} · ${cafe.name}`;
-      document.getElementById("postAsUserName").textContent = appState.myName;
-      document.getElementById("postFormAvatar").innerHTML = renderAvatarHTML(appState.myAvatar, "w-6 h-6 text-sm");
+      document.getElementById("postAsUserName").textContent = myName;
+      document.getElementById("postFormAvatar").innerHTML = renderAvatarHTML(myAvatar, "w-6 h-6 text-sm");
       renderFeedPosts(cafeId);
 
       const modal = document.getElementById("feedModal");
@@ -484,7 +511,7 @@
 
     function renderFeedPosts(cafeId) {
       const listEl = document.getElementById("feedPostsList");
-      const cafePosts = appState.posts.filter(p => p.cafeId === cafeId);
+      const cafePosts = postsData.filter(p => p.cafeId === cafeId);
 
       if (cafePosts.length === 0) {
         listEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">目前還沒有人打卡，快來搶頭香分享吧！</div>`;
@@ -542,11 +569,11 @@
 
       if (!content) return alert("請輸入心得或評論內容喔！");
 
-      appState.posts.unshift({
+      postsData.unshift({
         id: "p_" + Date.now(),
         cafeId,
-        authorName: appState.myName,
-        authorAvatar: appState.myAvatar,
+        authorName: myName,
+        authorAvatar: myAvatar,
         rating,
         mustTry,
         content,
@@ -556,7 +583,7 @@
 
       document.getElementById("newPostMustTry").value = "";
       document.getElementById("newPostContent").value = "";
-      saveState();
+      savePostsAndNotify();
       renderFeedPosts(cafeId);
       render();
     }
@@ -566,17 +593,17 @@
       const content = input.value.trim();
       if (!content) return;
 
-      const post = appState.posts.find(p => p.id === postId);
+      const post = postsData.find(p => p.id === postId);
       if (post) {
         if (!post.replies) post.replies = [];
         post.replies.push({
           id: "r_" + Date.now(),
-          authorName: appState.myName,
-          authorAvatar: appState.myAvatar,
+          authorName: myName,
+          authorAvatar: myAvatar,
           content,
           time: nowTimeStr(true)
         });
-        saveState();
+        savePostsAndNotify();
         renderFeedPosts(cafeId);
       }
     }
@@ -588,7 +615,7 @@
 
       const headers = ["縣市", "店名", "Google評分", "Google評論數", "打卡數", "地址"];
       const rows = list.map(c => {
-        const postCount = appState.posts.filter(p => p.cafeId === c.id).length;
+        const postCount = postsData.filter(p => p.cafeId === c.id).length;
         return [
           c.city,
           `"${c.name.replace(/"/g, '""')}"`,
